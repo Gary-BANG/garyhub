@@ -47,4 +47,15 @@ Windows 11：Node 24.13（`D:\Downloads\nodejs`，Calendar 单元测试需要 `n
 
 ## 适配器与更新器
 
-待填。
+- `python scripts/updater/manage.py check`：通过，源码版本 2.4.4.3。
+- 适配器测试 11 项：在 LF 检出的独立 worktree 中用 Windows Python 运行，9 项通过、2 项需 Linux 跳过；这 2 项（Caddy 只读、部署链的 `RUNNING` 标记与核对顺序、地图文件不一致时停止）在 WSL 中通过。主检出里部分文件是 CRLF，行尾一致性一项只在 LF worktree 中成立，这与之前的版本相同。
+- 共享更新器测试 39 项通过（2 项跳过）。
+- 适配器测试同时核对：基线树与 v2.4.4.2 发布提交相同、不再携带安装树补丁；所有资源哈希按 Git 存储内容计算；游戏资源只变化 `play.css`、`play.js`、`treasure.js` 并新增 `treasure-maps.js`；无 TOTP 组合的 `app.js`／`server.cjs` 只改版本行；两份地图文件相同；`games-host.cjs` 保留 v2.4.3.1、v2.4.3.2 适配器核对的原文片段；新隔离检查的测试地址不与其他检查重复；共享更新器和之前的适配器未改。
+
+## 升级包
+
+在 LF worktree 中用 `manage.py build --release 2.4.4.3` 构建一次，`dist/verify_zip_0443.py` 检查：外层 SHA256SUMS、安装器的哈希／版本／基线占位与结束语、Windows PowerShell 解析器对 `Install-GaryHub.ps1` 和 `git-source/Push-GitHub.ps1` 均为 0 个错误、cmd 文件为 CRLF、载荷清单哈希、载荷文本全部 LF、不含私密文件、22 组隔离检查及其输入、两种能力组合的变更文件（房间服务、棋盘、大富翁、小车和依赖清单不随包）、两份地图文件一致、游戏页面与资源哈希、发布通知为 home 一条。WSL 中解开载荷导入 `deploy.py`（不执行），依次加载 16 个之前的适配器，版本均为 2.4.4.3，只保留 Caddy 只读预检钩子。
+
+## 未在本机执行
+
+Docker 离线构建、容器切换、数据备份、真实 Caddy 与 HTTPS、容器内的文件与地图哈希核对、生产站内通知人数。这些由安装器在服务器上执行，结果以现场输出为准。
