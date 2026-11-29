@@ -269,9 +269,11 @@
       // sent), and has a fallback for rooms created before it existed.
       if (field.show && !field.show(view.settings)) continue;
       const current = view.settings[field.name] ?? field.fallback;
+      // v2.4.4.3: a field may show a picture of the current choice (the Treasure Dash map) under it.
+      const preview = field.preview ? field.preview(current, view.settings) : null;
       if (!view.isHost) {
         const option = field.options.find(o => o[0] === current);
-        box.append(el('div', {class: 'setting'}, el('span', {class: 'hint', text: t(...field.label)}), el('strong', {text: option ? t(option[1], option[2]) : String(current)})));
+        box.append(el('div', {class: 'setting'}, el('span', {class: 'hint', text: t(...field.label)}), el('strong', {text: option ? t(option[1], option[2]) : String(current)}), preview));
         continue;
       }
       const select = el('select', {class: 'select', 'aria-label': t(...field.label)});
@@ -281,7 +283,7 @@
         const next = {...view.settings, [field.name]: picked ? picked[0] : Number(select.value)};
         run('settings', {settings: next}).catch(() => { select.value = String(current); });
       });
-      box.append(el('label', {class: 'field'}, el('span', {text: t(...field.label)}), select));
+      box.append(el('label', {class: 'field'}, el('span', {text: t(...field.label)}), select, preview));
     }
     return box;
   }
@@ -325,7 +327,7 @@
     }
     stage.append(actions);
     if (view.result && game?.summary) stage.append(el('p', {class: 'last-result', text: t('上一局：', 'Last game: ') + game.summary(view.result, view)}));
-    if (game?.rules) stage.append(el('details', {class: 'rules'}, el('summary', {text: t('玩法说明', 'How to play')}), el('ol', {}, game.rules().map(([zh, en]) => el('li', {text: t(zh, en)})))));
+    if (game?.rules) stage.append(el('details', {class: 'rules'}, el('summary', {text: t('玩法说明', 'How to play')}), el('ol', {}, game.rules(view.settings).map(([zh, en]) => el('li', {text: t(zh, en)})))));
   }
   function footer() {
     const box = el('div', {class: 'actions footer'});
@@ -383,7 +385,8 @@
       const game = form.elements.game.value, button = form.querySelector('button[type=submit]');
       const settings = game === 'word' ? {limit: Number(form.elements.limit.value), cap: Number(form.elements.cap.value), target: Number(form.elements.target.value)}
         : game === 'digits' ? {limit: Number(form.elements.dlimit.value)}
-        : game === 'treasure' ? {players: Number(form.elements.tplayers.value), rounds: Number(form.elements.trounds.value), limit: Number(form.elements.tlimit.value)}
+        // v2.4.4.3: Treasure Dash rooms pick a map (and so the new rules); there is no round limit any more.
+        : game === 'treasure' ? {players: Number(form.elements.tplayers.value), map: form.elements.tmap?.value || 'starter', limit: Number(form.elements.tlimit.value)}
         : game === 'monopoly' ? {players: Number(form.elements.mplayers.value), mode: form.elements.mmode.value, rounds: Number(form.elements.mrounds.value), minutes: Number(form.elements.mminutes.value),
           limit: Number(form.elements.mlimit.value), auction: Number(form.elements.mauction.value), trade: Number(form.elements.mtrade.value)}
         : {level: Number(form.elements.level.value), steer: Number(form.elements.steer.value), easy: Number(form.elements.easy.value)};

@@ -423,3 +423,41 @@
 .mono-below{margin:0;font-size:.78rem}
 .mt-band,.mt-name,.mt-sub{flex-shrink:0}
 @media (max-width:640px){.mt-name,.mt-sub{line-height:1.15}}
+
+/* v2.4.4.3: Treasure Dash maps — new tiles, larger boards, map cards with thumbnails, item uses and slots, places. */
+.tc.water{background:color-mix(in srgb,#3a7bd5 55%,var(--card-strong))}
+.tc.bridge{background:color-mix(in srgb,#a0703a 42%,var(--card-strong))}
+.tc.hill{background:color-mix(in srgb,#7da64a 40%,var(--card-strong))}
+.tc.grass{background:color-mix(in srgb,#2f7d45 52%,var(--card-strong))}
+.tc.portal{background:color-mix(in srgb,var(--violet) 48%,var(--card-strong))}
+.tc.hill .tc-mark,.tc.portal .tc-mark,.tc.grass .tc-mark{inset:auto auto 2px 4px;color:var(--ink);opacity:.7}
+.treasure-board .bd-token{width:clamp(12px,calc(82% / var(--cols,7)),30px)}
+.treasure-board.big .bd-tiles{gap:1px}
+.treasure-board.big .tc{border-radius:3px;font-size:clamp(.5rem,calc(34vw / var(--cols,7)),1.05rem)}
+.treasure-board.big .tc-mark{font-size:.55em;inset:auto 1px 0 auto}
+.treasure-board.big .tc.hill .tc-mark,.treasure-board.big .tc.portal .tc-mark,.treasure-board.big .tc.grass .tc-mark{inset:auto auto 0 1px}
+.treasure-board.big .bd-token{font-size:.6rem;border-width:1.5px}
+.tmap-field{grid-column:1/-1;border:0;padding:0;margin:0;min-width:0}
+.tmap-field legend{padding:0;margin-bottom:8px;font-size:.86rem;color:var(--muted)}
+.tmap-picker{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.tmap-card{position:relative;display:grid;gap:8px;align-content:start;border:1px solid var(--line-strong);border-radius:14px;padding:10px;background:var(--card);cursor:pointer}
+.tmap-card input{position:absolute;opacity:0;pointer-events:none}
+.tmap-card:has(input:checked){border-color:var(--gold);box-shadow:0 0 0 2px color-mix(in srgb,var(--gold) 45%,transparent)}
+.tmap-card:has(input:focus-visible){outline:2px solid var(--gold);outline-offset:2px}
+.tmap-text{display:grid;gap:2px}
+.tmap-text small{color:var(--muted);font-size:.78rem;line-height:1.4}
+.tmap-thumb{display:grid;gap:1px;aspect-ratio:1/1;width:100%;border-radius:8px;overflow:hidden;background:#120b33;padding:1px}
+.tmap-thumb span{background:var(--card-strong);border-radius:1px}
+.tmap-thumb .t-wall{background:#120b33}.tmap-thumb .t-water{background:#3a7bd5}.tmap-thumb .t-bridge{background:#a0703a}
+.tmap-thumb .t-hill{background:#7da64a}.tmap-thumb .t-grass{background:#2f7d45}.tmap-thumb .t-quick{background:#c9a35a}
+.tmap-thumb .t-spike{background:#e0605e}.tmap-thumb .t-portal{background:var(--violet)}.tmap-thumb .t-itemspot{background:color-mix(in srgb,var(--violet) 45%,#fff)}
+.tmap-thumb .t-spawn{background:color-mix(in srgb,var(--gold) 55%,var(--card-strong))}.tmap-thumb .t-centre{background:var(--gold)}.tmap-thumb .t-base{background:#fff8e6}
+.tmap-preview{display:grid;gap:4px;margin-top:6px;max-width:150px}
+.tr-item .uses{color:var(--gold);letter-spacing:1px;font-size:.8em}
+.tr-item .slots{color:var(--muted);font-size:.8em}
+.tr-item.passive[disabled]{opacity:.85;cursor:default}
+.tr-item-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;align-items:center}
+.tr-aim{flex-wrap:wrap;margin-top:4px}
+.tr-players li.placed{border-color:var(--mint)}.treasure.wide{grid-template-columns:minmax(0,1.7fr) minmax(240px,.8fr)}
+.treasure.wide .tr-board-wrap{max-width:780px}
+@media (max-width:900px){.treasure.wide{grid-template-columns:1fr}}
