@@ -5,9 +5,9 @@
 <title data-en="Live rooms · Gary Hub Games">实时房间 · Gary Hub 游戏厅</title>
 <meta name="description" content="Live game rooms on GaryHub: Word Sync, Number Duel, Co-op Car, Treasure Dash and Tycoon, played together at the same time.">
 <meta name="theme-color" content="#0a0720">
-<script src="/hub-prefs.js?v=2.4.4.2"></script>
-<link rel="stylesheet" href="/games.css?v=2.4.4.2">
-<link rel="stylesheet" href="/play/play.css?v=2.4.4.2">
+<script src="/hub-prefs.js?v=2.4.4.3"></script>
+<link rel="stylesheet" href="/games.css?v=2.4.4.3">
+<link rel="stylesheet" href="/play/play.css?v=2.4.4.3">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 </head>
 <body>
@@ -67,13 +67,13 @@
 <p class="hint" data-en="Two players drive one car: one steers, the other works the throttle, brake and boosts. Talk to each other — or use the quick calls.">两人开同一辆车：一人只管方向，另一人管油门、刹车和氮气。边玩边说话，或者用快捷呼叫。</p>
 </div>
 <div class="settings" id="treasureSettings" hidden>
+<fieldset class="tmap-field"><legend data-en="Map">地图</legend>
+<div class="tmap-picker" id="tMapPicker"></div></fieldset>
 <label class="field"><span data-en="Players">玩家人数</span>
 <select class="select" name="tplayers"><option value="2" data-en="2">2 人</option><option value="3" selected data-en="3">3 人</option><option value="4" data-en="4">4 人</option></select></label>
-<label class="field"><span data-en="Rounds">回合数</span>
-<select class="select" name="trounds"><option value="8" data-en="8">8 回合</option><option value="12" selected data-en="12">12 回合</option><option value="16" data-en="16">16 回合</option></select></label>
 <label class="field"><span data-en="Time per step">每步限时</span>
 <select class="select" name="tlimit"><option value="20" selected data-en="20 s">20 秒</option><option value="40" data-en="40 s">40 秒</option><option value="0" data-en="No limit">不限时</option></select></label>
-<p class="hint" data-en="Empty seats can be filled with computer players in the room.">空座位可以在房间里添加电脑对手。</p>
+<p class="hint" data-en="No round limit: the first to the goal takes first place and leaves the board, and the others play on for the next places. Empty seats can be filled with computer players in the room.">没有回合限制：先拿到目标金币的人获得第一名并离场，其余人继续争下一个名次。空座位可以在房间里添加电脑对手。</p>
 </div>
 <div class="settings" id="monopolySettings" hidden>
 <label class="field"><span data-en="Players">玩家人数</span>
@@ -150,14 +150,15 @@
 <div class="actions"><a class="btn btn-gold" href="/play/" data-en="Live rooms">实时房间</a><button class="btn btn-ghost" id="retry" type="button" hidden data-en="Continue here">在这里继续</button></div>
 </section>
 </main>
-<script src="/games.js?v=2.4.4.2" defer></script>
-<script src="/play/play.js?v=2.4.4.2" defer></script>
-<script src="/play/word.js?v=2.4.4.2" defer></script>
-<script src="/play/digits.js?v=2.4.4.2" defer></script>
-<script src="/play/car-sim.js?v=2.4.4.2" defer></script>
-<script src="/play/car.js?v=2.4.4.2" defer></script>
-<script src="/play/board.js?v=2.4.4.2" defer></script>
-<script src="/play/treasure.js?v=2.4.4.2" defer></script>
-<script src="/play/monopoly.js?v=2.4.4.2" defer></script>
+<script src="/games.js?v=2.4.4.3" defer></script>
+<script src="/play/play.js?v=2.4.4.3" defer></script>
+<script src="/play/word.js?v=2.4.4.3" defer></script>
+<script src="/play/digits.js?v=2.4.4.3" defer></script>
+<script src="/play/car-sim.js?v=2.4.4.3" defer></script>
+<script src="/play/car.js?v=2.4.4.3" defer></script>
+<script src="/play/board.js?v=2.4.4.3" defer></script>
+<script src="/play/treasure-maps.js?v=2.4.4.3" defer></script>
+<script src="/play/treasure.js?v=2.4.4.3" defer></script>
+<script src="/play/monopoly.js?v=2.4.4.3" defer></script>
 </body>
 </html>
