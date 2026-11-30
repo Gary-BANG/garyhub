@@ -61,8 +61,9 @@ async function login(name,ip){
   const r=await raw(route+'?v='+VERSION);eq(r.status,200,route);eq(sha(r.data),asset.sha256,route);ok(/connect-src 'self' wss:\/\/games\.garyhub\.uk;/.test(r.headers['content-security-policy']),'CSP '+route);
   ok(r.text.includes(marker),'released code '+route);
  }
- const page=await raw('/play/?v='+VERSION);eq(page.status,200);ok(page.text.includes('/play/treasure.js?v='+VERSION),'the page loads this release');
+ // The room page needs a session (signed out it is a 302 to the login page, checked by earlier suites).
  const alice=await login('alice','192.0.2.243'),bob=await login('bob','192.0.2.244');
+ const page=await raw('/play/',{cookie:alice.cookie});eq(page.status,200);ok(page.text.includes('/play/treasure.js?v='+VERSION),'the page loads this release');
  await alice.tidy();await bob.tidy();
  // A canyon room for two: Alice at the top-left corner (tile 0), Bob at the bottom-right (tile 120).
  let r=await alice.post('/api/hub/play',{game:'treasure',settings:{players:2,map:'canyon',limit:0}});eq(r.status,200);const room=r.json().code;
