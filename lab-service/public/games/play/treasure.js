@@ -3,7 +3,10 @@
    v2.4.3.3: the animation speed control from board.js under the players.
    v2.4.4.3: rooms made with a map (treasure-maps.js) — map cards with thumbnails when creating a room and in the lobby,
    water, bridges, hills, grass and portals, item slots and uses, sword and bow attacks before rolling, discarding, and
-   places instead of a round limit. Rooms made before keep the old 7×7 rules and texts. */
+   places instead of a round limit. Rooms made before keep the old 7×7 rules and texts.
+   v2.4.4.4: picking the walk (tap a tile for a route — round the spikes while carrying — change it tile by tile, tap
+   its end to go; any room), where the steps come from, a dialog for an item that does not fit (drop items for it or
+   leave it), and robbing someone on your tile before or after rolling. */
 (() => {
   'use strict';
   const G = window.Games, {t, el} = G, B = window.Board, TM = window.TreasureMaps, S = TM.ITEMS;
@@ -68,22 +71,86 @@
     for (let i = 0; i < size * size; i++) {
       const k = s.map[Math.floor(i / size)][i % size], ground = GROUND[k] ? t(...GROUND[k]) : '';
       const cell = el('button', {class: 'tc ' + TILE[k], type: 'button', title: ground || null, 'aria-label': t('第 ', 'Row ') + (Math.floor(i / size) + 1) + t(' 行第 ', ', column ') + (i % size + 1) + t(' 列', '') + (ground ? ' · ' + ground : '')});
-      cell.append(el('span', {class: 'tc-mark', text: MARK[k] || ''}), el('span', {class: 'tc-thing'}));
+      cell.append(el('span', {class: 'tc-mark', text: MARK[k] || ''}), el('span', {class: 'tc-thing'}), el('span', {class: 'tc-step', 'aria-hidden': 'true'}));
       cell.addEventListener('click', () => tap(i));
       board.place(i, Math.floor(i / size), i % size, cell);
     }
     for (const p of s.players) { const base = board.cell(p.base); base.style.setProperty('--seat', B.color(p.seat)); base.classList.add('owned'); }
     const dice = B.dice(1), duel = el('div', {class: 'tr-duel', hidden: true});
+    const offer = el('div', {class: 'tr-offer', hidden: true, role: 'dialog', 'aria-label': t('道具格放不下', 'No room for this item')});
     const side = el('div', {class: 'tr-side'});
-    const root = el('div', {class: 'treasure' + (size > 7 ? ' wide' : '')}, el('div', {class: 'tr-board-wrap'}, board.root, duel), side);
-    return {root, board, dice, duel, side, speed: B.speedControl(), key: '', animSeq: -1, rollSeq: -1, placing: false, api, view: null};
+    const root = el('div', {class: 'treasure' + (size > 7 ? ' wide' : '')}, el('div', {class: 'tr-board-wrap'}, board.root, duel, offer), side);
+    return {root, board, dice, duel, offer, side, speed: B.speedControl(), key: '', animSeq: -1, rollSeq: -1, placing: false, api, view: null,
+      walk: null, walkKey: '', drop: new Set(), dropKey: null};
   }
+
+  // ---- v2.4.4.4: picking the walk ------------------------------------------------------------------------------------
+  // The ground as the rules see it (the server checks the walk again): rock (and on a map water) blocks, a hill costs
+  // two steps, a portal leads to the one opposite through the centre, quicksand ends a walk.
+  function ground(s) {
+    const size = s.size, cells = size * size, v2 = fresh(s), kind = p => s.map[Math.floor(p / size)][p % size];
+    const open = p => kind(p) !== '#' && !(v2 && kind(p) === '~');
+    return {kind, land: p => v2 && kind(p) === 'o' ? cells - 1 - p : p, cost: p => v2 && kind(p) === '^' ? 2 : 1,
+      adjacent(p) { const r = Math.floor(p / size), c = p % size; return [[r - 1, c], [r + 1, c], [r, c - 1], [r, c + 1]].filter(([y, x]) => y >= 0 && y < size && x >= 0 && x < size).map(([y, x]) => y * size + x).filter(open); }};
+  }
+  // Every tile `steps` can reach from `from` without landing on `seen`, each with its best walk: the fewest steps, or
+  // with `avoid` (carrying) the fewest spikes first. `start` is where the whole walk began (quicksand may be left there).
+  function routes(w, from, steps, avoid, seen, start) {
+    const layers = Array.from({length: Math.max(0, steps) + 1}, () => new Map());
+    layers[0].set(from, {spikes: 0, back: null});
+    for (let used = 0; used < layers.length; used++) for (const [p, here] of layers[used]) {
+      if (p !== start && w.kind(p) === 'q') continue;
+      for (const n of w.adjacent(p)) {
+        const t = w.land(n), next = used + w.cost(n), spikes = here.spikes + (w.kind(n) === 'x' ? 1 : 0);
+        if (next >= layers.length || seen.has(t)) continue;
+        const was = layers[next].get(t);
+        if (!was || spikes < was.spikes) layers[next].set(t, {spikes, back: [p, used, n]});
+      }
+    }
+    const best = new Map();
+    for (let used = 0; used < layers.length; used++) for (const [p, at] of layers[used]) { const b = best.get(p); if (!b || (avoid && at.spikes < b.at.spikes)) best.set(p, {used, at}); }
+    best.delete(from);
+    const walk = to => {
+      const b = best.get(to); if (!b) return null;
+      const out = [to];
+      for (let at = b.at; at.back; ) { const [p, used, n] = at.back; if (n !== out[0]) out.unshift(n); out.unshift(p); at = layers[used].get(p); }
+      return out;
+    };
+    return {best, walk};
+  }
+  // The walk so far: steps used after each tile, spikes on it, the tiles stood on.
+  function walkInfo(s, walk) {
+    const w = ground(s), seen = new Set([walk[0]]), at = [0];
+    let used = 0, spikes = 0;
+    for (let i = 1; i < walk.length; i++) {
+      const n = walk[i], t = w.land(n);
+      used += w.cost(n); if (w.kind(n) === 'x') spikes++;
+      at.push(used);
+      if (t !== n) { at.push(used); i++; }
+      seen.add(t);
+    }
+    return {w, used, spikes, seen, at, end: walk[walk.length - 1]};
+  }
+  // The walk being picked: it starts where you stand and starts over for every new move.
+  function picking() {
+    const v = ui.view, s = v.state, me = s.players[v.you], key = s.round + ':' + s.turn + ':' + me.pos + ':' + v.matches;
+    if (ui.walkKey !== key || !ui.walk) { ui.walkKey = key; ui.walk = [me.pos]; }
+    const info = walkInfo(s, ui.walk), next = routes(info.w, info.end, s.steps - info.used, !!me.carry, info.seen, ui.walk[0]);
+    return {walk: ui.walk, info, next};
+  }
+  const go = walk => ui.api.act('move', {path: walk}).catch(() => {});
 
   function tap(i) {
     const v = ui.view, s = v?.state;
     if (!s || s.turn !== v.you || s.phase === 'finished') return;
     if (ui.placing) { ui.placing = false; ui.api.act('item', {item: 'trap', at: i}).catch(() => {}); return update(); }
-    if (s.phase === 'move' && s.reach?.includes(i)) ui.api.act('move', {to: i}).catch(() => {});
+    if (s.phase !== 'move') return;
+    const {walk, info, next} = picking();
+    // The end of the walk: go (your own tile with no walk yet: stay). A tile on the walk: back to it. Another: walk on.
+    if (i === info.end) return go(walk);
+    if (info.seen.has(i)) { ui.walk = walk.slice(0, walk.indexOf(i) + 1); return update(); }
+    const more = next.walk(i);
+    if (more) { ui.walk = walk.concat(more.slice(1)); update(); }
   }
   // Where a trap may go: the server lists the spots for new rooms; old rooms work it out here as before.
   function spots(s, pos) {
@@ -98,14 +165,21 @@
   function paint() {
     const v = ui.view, s = v.state, me = v.you, mine = s.turn === me && s.phase !== 'finished';
     const chests = new Map(s.chests.map(c => [c.pos, c.type])), items = new Set(s.items), traps = new Set(s.traps);
-    const targets = new Set(ui.placing ? spots(s, s.players[me].pos) : mine && s.phase === 'move' ? s.reach || [] : []);
+    // Moving: the walk so far (numbered by steps used) and the tiles it can go on to.
+    const pick = !ui.placing && mine && s.phase === 'move' && s.players[me].place == null ? picking() : null;
+    const onWalk = new Map(pick && pick.walk.length > 1 ? pick.walk.map((p, k) => [p, pick.info.at[k]]) : []);
+    const targets = new Set(ui.placing ? spots(s, s.players[me].pos) : pick ? pick.next.best.keys() : []);
     for (const [i, cell] of ui.board.cells()) {
-      const thing = cell.querySelector('.tc-thing'), chest = chests.get(i);
+      const thing = cell.querySelector('.tc-thing'), chest = chests.get(i), step = cell.querySelector('.tc-step');
       thing.textContent = chest ? '🧰' : items.has(i) ? '❔' : traps.has(i) ? '🪤' : '';
       thing.className = 'tc-thing' + (chest ? ' chest ' + chest : items.has(i) ? ' item' : traps.has(i) ? ' trap' : '');
       cell.classList.toggle('target', targets.has(i));
       cell.classList.toggle('placing', ui.placing && targets.has(i));
-      cell.disabled = !targets.has(i);
+      cell.classList.toggle('route', onWalk.has(i));
+      cell.classList.toggle('route-end', !!pick && pick.walk.length > 1 && i === pick.info.end);
+      if (step) step.textContent = onWalk.has(i) && onWalk.get(i) ? String(onWalk.get(i)) : '';
+      // Your own tile and the walk's tiles stay tappable (stay, go, step back).
+      cell.disabled = !(targets.has(i) || (pick && pick.info.seen.has(i)));
     }
     const here = new Map();
     for (const p of s.players) { if (!onBoard(p)) { ui.board.remove(p.seat); continue; } const list = here.get(p.pos) || []; list.push(p.seat); here.set(p.pos, list); }
@@ -152,7 +226,14 @@
   function line(api, s, e) {
     const who = name(api, e.seat), ITEMS = texts(s);
     switch (e.kind) {
-      case 'roll': return t(who + ' 掷出 ' + e.roll + (e.scooter ? '（滑板车 +3）' : '') + '，可走 ' + e.steps + ' 步', who + ' rolled ' + e.roll + (e.scooter ? ' (scooter +3)' : '') + ': ' + e.steps + ' steps');
+      case 'roll': {
+        const cut = e.carry && e.roll + (e.scooter ? 3 : 0) > e.steps;
+        return t(who + ' 掷出 ' + e.roll + (e.scooter ? '（滑板车 +3）' : '') + (e.carry ? (cut ? '（带宝箱 −1）' : '（带宝箱，至少走 1 步）') : '') + '，可走 ' + e.steps + ' 步',
+          who + ' rolled ' + e.roll + (e.scooter ? ' (scooter +3)' : '') + (e.carry ? (cut ? ' (chest −1)' : ' (chest, one step at least)') : '') + ': ' + e.steps + ' steps');
+      }
+      case 'offer': return t(who + ' 找到一个道具，但道具格放不下', who + ' found an item with no room for it');
+      case 'swap': return t(who + ' 丢掉 ' + e.dropped + ' 件道具，换上了新道具', who + ' dropped ' + e.dropped + ' item' + (e.dropped === 1 ? '' : 's') + ' for the new one');
+      case 'pass': return t(who + ' 没要这个道具', who + ' left the item');
       case 'pick': return t(who + ' 捡到' + CHEST[e.type][0], who + ' picked up a ' + CHEST[e.type][1]);
       case 'bank': return t(who + ' 打开' + CHEST[e.type][0] + '：+' + e.value + ' 金币', who + ' opened a ' + CHEST[e.type][1] + ': +' + e.value + ' gold');
       case 'duel': {
@@ -174,6 +255,50 @@
     }
   }
   const placeText = n => t('第 ' + n + ' 名', ['1st', '2nd', '3rd', '4th'][n - 1] || n + 'th');
+  // v2.4.4.4: where this move's steps come from (the latest roll of the player whose turn it is).
+  function stepsText(s) {
+    const e = s.log.slice().reverse().find(x => x.kind === 'roll' && x.seat === s.turn);
+    if (!e || e.roll !== s.roll) return '';
+    const scooter = e.scooter ? 3 : 0, cut = e.roll + scooter - e.steps, carry = e.carry || cut > 0;
+    const zh = ['掷出 ' + e.roll], en = ['rolled ' + e.roll];
+    if (scooter) { zh.push('滑板车 +3'); en.push('scooter +3'); }
+    if (carry) { zh.push(cut > 0 ? '带宝箱 −1' : '带宝箱（至少走 1 步）'); en.push(cut > 0 ? 'chest −1' : 'chest (one step at least)'); }
+    if (s.boots && fresh(s)) { zh.push('疾风靴 +' + S.boots.steps); en.push('boots +' + S.boots.steps); } else if (s.boots) { zh.push('疾风靴 +3'); en.push('boots +3'); }
+    return t(zh.join(' · ') + ' → ' + s.steps + ' 步', en.join(' · ') + ' → ' + s.steps + ' steps');
+  }
+
+  // v2.4.4.4: the item that did not fit. Built once per offer; ticking items only updates the count and the button.
+  function offerBox() {
+    const v = ui.view, s = v.state, box = ui.offer, show = fresh(s) && s.phase === 'offer' && s.turn === v.you && !!s.offer;
+    box.hidden = !show;
+    if (!show) { ui.dropKey = null; box.replaceChildren(); return; }
+    const player = s.players[v.you], items = player.items.map(norm), it = s.offer, spec = S[it.id], cap = s.slots[1], key = s.seq + ':' + it.id;
+    const count = el('p', {class: 'tr-offer-count'}), take = el('button', {class: 'btn btn-gold btn-sm', type: 'button', text: t('丢掉勾选的，换上它', 'Drop the ticked ones and take it'),
+      onclick: () => ui.api.act('swap', {drop: [...ui.drop].sort((a, b) => a - b)}).catch(() => {})});
+    const refresh = () => {
+      const used = items.reduce((n, x, i) => n + (ui.drop.has(i) ? 0 : S[x.id].slots), 0) + spec.slots, fits = used <= cap;
+      count.textContent = t('换上后道具格 ' + used + ' / ' + cap + (fits ? '' : '，还要再腾 ' + (used - cap) + ' 格'), 'After the swap: ' + used + ' / ' + cap + ' slots' + (fits ? '' : ', ' + (used - cap) + ' more to free'));
+      count.classList.toggle('short', !fits); take.disabled = !fits;
+    };
+    if (ui.dropKey === key) return;
+    ui.dropKey = key; ui.drop = new Set();
+    const [zh, en, icon, tipZh, tipEn] = NEW[it.id], list = el('div', {class: 'tr-offer-list'});
+    items.forEach((x, i) => {
+      const [xz, xe, xi] = NEW[x.id], locked = x.id === 'backpack';
+      list.append(el('label', {class: 'tr-offer-item' + (locked ? ' locked' : '')},
+        el('input', {type: 'checkbox', disabled: locked, onchange: e => { if (e.target.checked) ui.drop.add(i); else ui.drop.delete(i); refresh(); }}),
+        el('span', {class: 'icon', 'aria-hidden': 'true', text: xi}),
+        el('span', {text: t(xz, xe) + (S[x.id].uses > 1 ? t(' · 剩 ' + x.uses + ' 次', ' · ' + x.uses + ' uses') : '') + (S[x.id].slots ? t(' · 占 ' + S[x.id].slots + ' 格', ' · ' + S[x.id].slots + ' slots') : t(' · 不能丢', ' · stays'))})));
+    });
+    box.replaceChildren(
+      el('strong', {class: 'tr-offer-title', text: t('道具格放不下了', 'No room for this item')}),
+      el('div', {class: 'tr-offer-new'}, el('span', {class: 'icon', 'aria-hidden': 'true', text: icon}),
+        el('div', {}, el('b', {text: t(zh, en)}), el('small', {text: t('占 ' + spec.slots + ' 格 · ' + it.uses + ' 次', spec.slots + ' slots · ' + it.uses + ' uses')}), el('small', {text: t(tipZh, tipEn)}))),
+      el('p', {class: 'hint', text: t('勾选要丢掉的道具腾出位置换上它，或者不要这个道具。', 'Tick items to drop and take this one, or leave it.')}),
+      list, count,
+      el('div', {class: 'actions'}, take, el('button', {class: 'btn btn-ghost btn-sm', type: 'button', text: t('不要了', 'Leave it'), onclick: () => ui.api.act('pass').catch(() => {})})));
+    refresh();
+  }
 
   function itemButton(s, player, it, mine) {
     const ITEMS = texts(s), [zh, en, icon, tipZh, tipEn] = ITEMS[it.id], v2 = fresh(s);
@@ -200,19 +325,35 @@
       const where = v2 ? mapName(s.mapId) + t(' · 第 ' + s.round + ' 回合 · 目标 ' + s.goal + ' 金币', ' · round ' + s.round + ' · goal ' + s.goal + ' gold')
         : t('第 ' + s.round + ' / ' + s.maxRounds + ' 回合 · 目标 ' + s.goal + ' 金币', 'Round ' + s.round + ' / ' + s.maxRounds + ' · goal ' + s.goal + ' gold');
       const title = player.place != null ? t('你获得' + placeText(player.place) + '！其他人还在争名次', 'You took ' + placeText(player.place) + '! The others play on')
-        : mine ? (s.phase === 'roll' ? t('轮到你：掷骰子', 'Your turn: roll') : t('选一格走过去（最多 ' + s.steps + ' 步）', 'Pick a tile (up to ' + s.steps + ' steps)')) : t('轮到 ' + name(api, s.turn), name(api, s.turn) + "'s turn");
-      side.append(el('div', {class: 'tr-head'}, el('div', {}, el('p', {class: 'eyebrow', text: where}), el('h2', {text: title})), api.clock()), el('div', {class: 'tr-dice'}, ui.dice.root));
+        : s.phase === 'offer' ? (mine ? t('道具格放不下：换上还是不要？', 'No room: swap it in or leave it?') : t(name(api, s.turn) + ' 正在挑选道具', name(api, s.turn) + ' is choosing an item'))
+        : mine ? (s.phase === 'roll' ? t('轮到你：掷骰子', 'Your turn: roll') : t('选路线（最多 ' + s.steps + ' 步）', 'Pick a walk (up to ' + s.steps + ' steps)')) : t('轮到 ' + name(api, s.turn), name(api, s.turn) + "'s turn");
+      const head = el('div', {}, el('p', {class: 'eyebrow', text: where}), el('h2', {text: title}));
+      if (s.phase === 'move') { const why = stepsText(s); if (why) head.append(el('p', {class: 'hint tr-why', text: why})); }
+      side.append(el('div', {class: 'tr-head'}, head, api.clock()), el('div', {class: 'tr-dice'}, ui.dice.root));
       const actions = el('div', {class: 'actions'});
       if (mine && s.phase === 'roll') actions.append(el('button', {class: 'btn btn-gold', type: 'button', text: t('掷骰子', 'Roll'), onclick: () => api.act('roll').catch(() => {})}));
-      if (mine && s.phase === 'move') actions.append(el('button', {class: 'btn btn-ghost btn-sm', type: 'button', text: t('原地不动', 'Stay here'), onclick: () => api.act('move', {to: player.pos}).catch(() => {})}));
+      if (mine && s.phase === 'move' && !ui.placing) {
+        // The walk being picked: how far it goes, spikes on it while carrying, go / start over / stay.
+        const {walk, info} = picking(), drawn = walk.length > 1;
+        actions.append(el('button', {class: 'btn btn-gold btn-sm', type: 'button', disabled: !drawn, text: t('走这条路', 'Go this way'), onclick: () => go(walk)}));
+        if (drawn) actions.append(el('button', {class: 'btn btn-ghost btn-sm', type: 'button', text: t('重选路线', 'Start over'), onclick: () => { ui.walk = [walk[0]]; update(); }}));
+        actions.append(el('button', {class: 'btn btn-ghost btn-sm', type: 'button', text: t('原地不动', 'Stay here'), onclick: () => go([player.pos])}));
+        side.append(el('p', {class: 'hint tr-walk', text: drawn
+          ? t('路线已用 ' + info.used + ' / ' + s.steps + ' 步', 'Walk: ' + info.used + ' / ' + s.steps + ' steps') + (player.carry ? (info.spikes ? t(' · 会经过 ' + info.spikes + ' 个地刺', ' · crosses ' + info.spikes + ' spikes') : t(' · 不经过地刺', ' · no spikes')) : '') + t('。再点终点或“走这条路”出发，点路线上的格子可以退回。', '. Tap its end or “Go this way”; tap a tile on it to step back.')
+          : t('点发光的格子画路线' + (player.carry ? '（带着宝箱会尽量绕开地刺）' : '') + '，可以接着点下一段来改路线。', 'Tap a glowing tile for a walk' + (player.carry ? ' (with a chest it goes round spikes when it can)' : '') + '; tap more tiles to change it.')}));
+      }
       if (ui.placing) actions.append(el('span', {class: 'hint', text: t('点一个发光的格子放暗夹', 'Tap a glowing tile for the trap')}), el('button', {class: 'btn btn-ghost btn-sm', type: 'button', text: t('取消', 'Cancel'), onclick: () => { ui.placing = false; update(); }}));
       side.append(actions);
-      // New rules: sword and bow targets before rolling.
-      if (v2 && mine && s.phase === 'roll' && !s.attacked && (s.targets.sword.length || s.targets.bow.length)) {
+      // New rules: sword and bow targets before rolling; v2.4.4.4: someone on your tile, before or after rolling.
+      const rob = v2 && mine ? s.rob || [] : [];
+      if (v2 && mine && !s.attacked && (rob.length || (s.phase === 'roll' && (s.targets.sword.length || s.targets.bow.length)))) {
         const aim = el('div', {class: 'actions tr-aim'});
-        for (const seat of s.targets.sword) aim.append(el('button', {class: 'btn btn-violet btn-sm', type: 'button', text: '🗡️ ' + t('抢 ' + name(api, seat), 'Rob ' + name(api, seat)), onclick: () => api.act('attack', {with: 'sword', seat}).catch(() => {})}));
-        for (const seat of s.targets.bow) aim.append(el('button', {class: 'btn btn-violet btn-sm', type: 'button', text: '🏹 ' + t('射 ' + name(api, seat), 'Shoot ' + name(api, seat)), onclick: () => api.act('attack', {with: 'bow', seat}).catch(() => {})}));
-        side.append(el('p', {class: 'hint', text: t('掷骰前可以攻击一次：', 'One attack before rolling:')}), aim);
+        for (const seat of rob) aim.append(el('button', {class: 'btn btn-violet btn-sm', type: 'button', text: '✊ ' + t('抢 ' + name(api, seat) + (s.players[seat].carry ? ' 的宝箱' : ''), 'Rob ' + name(api, seat)), onclick: () => api.act('attack', {with: 'hand', seat}).catch(() => {})}));
+        if (s.phase === 'roll') {
+          for (const seat of s.targets.sword) aim.append(el('button', {class: 'btn btn-violet btn-sm', type: 'button', text: '🗡️ ' + t('抢 ' + name(api, seat), 'Rob ' + name(api, seat)), onclick: () => api.act('attack', {with: 'sword', seat}).catch(() => {})}));
+          for (const seat of s.targets.bow) aim.append(el('button', {class: 'btn btn-violet btn-sm', type: 'button', text: '🏹 ' + t('射 ' + name(api, seat), 'Shoot ' + name(api, seat)), onclick: () => api.act('attack', {with: 'bow', seat}).catch(() => {})}));
+        }
+        side.append(el('p', {class: 'hint', text: s.phase === 'roll' ? t('这回合可以攻击一次：', 'One attack this turn:') : t('走之前还可以抢同一格的人（这回合只能攻击一次）：', 'Before walking you may still rob someone on your tile (one attack a turn):')}), aim);
       }
       // My items.
       const items = Array.isArray(player.items) ? player.items.map(norm) : [];
@@ -261,7 +402,7 @@
     return box;
   }
 
-  function update() { if (!ui?.view?.state) return; paint(); panel(); }
+  function update() { if (!ui?.view?.state) return; paint(); panel(); offerBox(); }
   function render(stage, v, api) {
     const s = v.state;
     if (!s || v.you == null) return;
@@ -278,6 +419,7 @@
     ['轮到你时掷一个骰子，最多走那么多步（上下左右，墙不能穿过，流沙会让你停下）。带着宝箱时每次少走 1 步。', 'On your turn roll one die and walk up to that many steps (no diagonals; walls block; quicksand stops you). Carrying a chest costs one step.'],
     ['走到宝箱上就捡起来（一次只能带一个），带回自己颜色的基地才打开计分：木箱 2–4、银箱 4–6、金箱 7–9 金币。中间的宝箱更值钱。', 'Walk onto a chest to pick it up (one at a time); bring it to your own base to open it: wood 2–4, silver 4–6, gold 7–9. The centre holds richer chests.'],
     ['停在别人所在的格子会抢夺：双方各掷一个骰子，点数高者胜，平局算防守方赢，防守方在自己基地 +1。赢了抢走对方的宝箱（没有就抢 2 金币），输了赔 1 金币。', 'Stopping on another player starts a robbery: both roll, higher wins, ties go to the defender (+1 on their own base). Win their chest (or 2 gold); lose and pay 1 gold.']];
+  const ROUTE_RULE = ['掷骰后点一个格子会画出路线（带着宝箱时尽量绕开地刺），可以再点格子改路线，点终点或“走这条路”出发。', 'After rolling, tap a tile to draw a walk (with a chest it goes round spikes when it can); tap more tiles to change it, then tap its end or “Go this way”.'];
   window.Play.register('treasure', {
     render,
     summary: (r, view) => r.winner == null ? t('平局', 'Draw') : view && r.winner === view.you ? t('你赢了', 'You won') : t('其他玩家赢了', 'Someone else won'),
@@ -291,13 +433,14 @@
       {name: 'rounds', label: ['回合数', 'Rounds'], show: s => s.map == null, options: [[8, '8 回合', '8'], [12, '12 回合', '12'], [16, '16 回合', '16']]},
       {name: 'limit', label: ['每步限时', 'Time per step'], options: [[20, '20 秒', '20 s'], [40, '40 秒', '40 s'], [0, '不限时', 'No limit']]}
     ],
-    rules: (settings = {}) => settings.map == null ? [...OLD_RULES,
+    rules: (settings = {}) => settings.map == null ? [...OLD_RULES, ROUTE_RULE,
       ['带着宝箱经过尖刺会掉箱。“？”格给一个道具（最多 2 个）：疾风靴、暗夹、护盾、回城卷轴。', 'Spikes knock a carried chest off. A “?” tile gives an item (two at most): boots, trap, shield, recall.'],
       ['先拿到目标金币（2 人 12，3–4 人 15）获胜；否则回合结束时金币最多者获胜。超时由电脑代走，连续两次超时会转为托管，点“接管”收回。', 'Reach the goal (12 gold for two players, 15 for more) first; otherwise the most gold at the end wins. A timed-out step is played by the computer; two in a row hand your seat to it until you take over.']
-    ] : [...OLD_RULES,
+    ] : [...OLD_RULES, ROUTE_RULE,
       ['地形：岩石和河水走不过去，桥可以；爬上山地要 2 步；流沙会让你停下；站在草丛里弓箭射不到；走进传送门会从穿过中心的对面那扇出来。带着宝箱经过地刺会掉箱。', 'Ground: rock and water block, bridges do not; climbing a hill takes 2 steps; quicksand stops you; arrows cannot reach you in grass; a portal sends you out of the one opposite it through the centre. Spikes knock a carried chest off.'],
-      ['道具有 3 个格子（背包扩到 6 个）。宝剑、弓箭占 2 格，滑板车、盾牌占 3 格，其余占 1 格；用完次数就消失，可以随时丢掉腾地方。新手草原只有疾风靴、暗夹、护盾、回城卷轴。', 'Items have 3 slots (6 with a backpack). Swords and bows take 2, scooters and bucklers 3, the rest 1; an item is gone when its uses run out, and you can throw one away for room. The starter map has only boots, traps, shields and recall.'],
-      ['疾风靴掷骰后点一下多走 5 步（2 次）；滑板车每次掷骰自动多走 3 步（5 次）。小刀（2 次）和宝剑（3 次）拼点时 +2，只算一件。掷骰前可攻击一次：宝剑抢同一格或旁边一格的人，弓箭（3 次）射 5 格内的人，对方掷出 1–4 就掉宝箱或一件道具。', 'Boots: tap after rolling for 5 more steps (2 uses); a scooter adds 3 to every roll by itself (5 uses). A knife (2 uses) or sword (3 uses) adds 2 in a duel, one of them. One attack before rolling: a sword robs someone on your tile or next to it; a bow (3 uses) shoots up to 5 tiles, and on 1–4 they drop their chest or an item.'],
+      ['道具有 3 个格子（背包扩到 6 个）。宝剑、弓箭占 2 格，滑板车、盾牌占 3 格，其余占 1 格；用完次数就消失，可以随时丢掉腾地方。“？”格的道具放不下时会弹窗告诉你是什么：丢掉已有道具换上它，或者不要。新手草原只有疾风靴、暗夹、护盾、回城卷轴。', 'Items have 3 slots (6 with a backpack). Swords and bows take 2, scooters and bucklers 3, the rest 1; an item is gone when its uses run out, and you can throw one away for room. When a “?” item does not fit, a dialog shows what it is: drop items to take it, or leave it. The starter map has only boots, traps, shields and recall.'],
+      ['疾风靴掷骰后点一下多走 5 步（2 次）；滑板车每次掷骰自动多走 3 步（5 次）。小刀（2 次）和宝剑（3 次）拼点时 +2，只算一件。', 'Boots: tap after rolling for 5 more steps (2 uses); a scooter adds 3 to every roll by itself (5 uses). A knife (2 uses) or sword (3 uses) adds 2 in a duel, one of them.'],
+      ['每回合只能攻击一次：掷骰前用宝剑抢同一格或旁边一格的人，或用弓箭（3 次）射 5 格内的人（对方掷出 1–4 就掉宝箱或一件道具）；和别人在同一格时，掷骰前后都能直接抢他；走到别人的格子上也算一次抢夺，这回合攻击过就不再抢。', 'One attack a turn: before rolling, a sword robs someone on your tile or next to it, or a bow (3 uses) shoots someone up to 5 tiles away (on 1–4 they drop their chest or an item); sharing a tile, you may rob them before or after rolling; ending your walk on someone is a robbery too, unless you already attacked this turn.'],
       ['盾牌（3 次）挡住带武器的抢夺和射箭，挡不了暗夹和地刺；护盾（1 次）挡一次抢夺、暗夹、射箭或地刺。两样都有时先用盾牌。', 'A buckler (3 uses) stops a robbery with a weapon and an arrow, not traps or spikes; a shield (1 use) stops one robbery, trap, arrow or spike. With both, the buckler goes first.'],
       ['没有回合限制。先拿到目标金币（新手草原 15，其他地图 25）的人获得第一名并离场，其余人继续，直到最后两人中有一人到达。超时由电脑代走，连续两次超时会转为托管，点“接管”收回。', 'No round limit. The first to the goal (15 on the starter map, 25 elsewhere) takes first place and leaves the board; the rest play on until one of the last two gets there. A timed-out step is played by the computer; two in a row hand your seat to it until you take over.']
     ]

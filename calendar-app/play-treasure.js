@@ -18,6 +18,14 @@
 // - No round limit: the first to the goal (15 on the starter map, 25 on the others) takes first place and leaves the
 //   board; the others play on for the next places until one of the last two gets there.
 //
+// v2.4.4.4:
+// - A move may name its walk (`path`), so a player can go round spikes; any room. Without one the server walks the
+//   fewest steps, and on a map while carrying a chest the fewest spikes first.
+// - A '?' tile hands out any item; one that does not fit waits for the player (phase 'offer'): drop items to make
+//   room and take it ('swap'), or leave it ('pass').
+// - Two players on one tile: the player whose turn it is may rob the other before or after rolling ('attack' with
+//   'hand'). One attack a turn of any kind (sword, bow, this robbery, or ending a move on someone).
+//
 // Hidden from the other players: what a chest holds (until it is opened at a base), traps (only their owner sees
 // them) and which items a player holds (others see how many).
 
@@ -104,6 +112,48 @@ function pathOn(g, from, to, steps) {
   while (out[0] !== from) { const [p, n] = prev[out[0]]; if (n !== out[0]) out.unshift(n); out.unshift(p); }
   return out;
 }
+// v2.4.4.4: the server's own walk to `to`. `avoid` (carrying a chest on a map) puts the fewest spikes first and the
+// fewest steps second. Each (tile, steps used) keeps its fewest spikes, so a longer way round is found when it fits.
+function routeOn(g, from, to, steps, avoid) {
+  if (!avoid) return pathOn(g, from, to, steps);
+  const layers = Array.from({length: steps + 1}, () => new Map());
+  layers[0].set(from, {spikes: 0, back: null});
+  for (let used = 0; used <= steps; used++) {
+    for (const [p, here] of layers[used]) {
+      if (p !== from && g.kind(p) === 'q') continue;
+      for (const n of g.adjacent(p)) {
+        const t = g.land(n), next = used + g.cost(n), spikes = here.spikes + (g.kind(n) === 'x' ? 1 : 0);
+        if (next > steps) continue;
+        const was = layers[next].get(t);
+        if (!was || spikes < was.spikes) layers[next].set(t, {spikes, back: [p, used, n]});
+      }
+    }
+  }
+  let end = null;
+  for (let used = 0; used <= steps; used++) { const at = layers[used].get(to); if (at && (!end || at.spikes < end.at.spikes)) end = {used, at}; }
+  if (!end) return null;
+  const out = [to];
+  for (let at = end.at; at.back; ) { const [p, used, n] = at.back; if (n !== out[0]) out.unshift(n); out.unshift(p); at = layers[used].get(p); }
+  return out;
+}
+// v2.4.4.4: a walk the player picked: from where they stand, one tile at a time (a portal is followed by the tile it
+// leads to), never back onto a tile already on the walk, no further once on quicksand, within the steps. Null if not.
+function checkWalk(g, from, walk, steps) {
+  if (!Array.isArray(walk) || !walk.length || walk.length > 2 * steps + 1 || walk[0] !== from) return null;
+  if (!walk.every(p => Number.isSafeInteger(p) && p >= 0 && p < g.cells)) return null;
+  const seen = new Set([from]);
+  let at = from, used = 0;
+  for (let i = 1; i < walk.length; i++) {
+    const n = walk[i];
+    if ((at !== from && g.kind(at) === 'q') || !g.adjacent(at).includes(n)) return null;
+    used += g.cost(n);
+    const t = g.land(n);
+    if (t !== n) { if (walk[i + 1] !== t) return null; i++; }
+    if (used > steps || seen.has(t)) return null;
+    seen.add(t); at = t;
+  }
+  return walk;
+}
 // The 7×7 helpers as they were (tests and the legacy rules use them).
 const kind = pos => OLD.kind(pos);
 const neighbours = pos => OLD.adjacent(pos);
@@ -185,7 +235,7 @@ function endTurn(state, config, ctx) {
   if (next <= state.turn) state.round++;
   if (state.maxRounds && state.round > state.maxRounds) { state.round = state.maxRounds; return finish(state, ctx, 'rounds'); }
   state.turn = next; state.phase = 'roll'; state.roll = null; state.steps = 0; state.boots = false;
-  if (state.map) { state.attacked = false; state.scooter = false; }
+  if (state.map) { state.attacked = false; state.scooter = false; state.offer = null; }
   for (const [pos, ready] of Object.entries(state.cooldown)) if (ready <= state.round) delete state.cooldown[pos];
   if (config.limit) ctx.setTimer(config.limit * 1000);
 }
@@ -220,14 +270,14 @@ const capacity = me => find(me, 'backpack') >= 0 ? SPEC.backpack.capacity : CAPA
 function wear(me, index) { const it = me.items[index]; if (--it.uses <= 0) me.items.splice(index, 1); }
 // The weapon that counts in a duel: the first of `kinds` the player holds.
 function weapon(me, kinds) { for (const id of kinds) if (find(me, id) >= 0) return id; return null; }
-// A '?' tile: one item that still fits, by weight. Nothing fits: the tile keeps its item.
+// A '?' tile: one item of the map's pool by weight (never a second backpack). v2.4.4.4: whether it fits or not; one
+// that does not fit is offered to the player (swap / pass).
+const fits = (me, id) => SPEC[id].slots <= capacity(me) - slotsUsed(me);
 function draw(state, me, rng) {
-  const free = capacity(me) - slotsUsed(me);
-  const fits = POOLS[MAPS[state.map].pool].filter(id => SPEC[id].slots <= free && !(id === 'backpack' && find(me, 'backpack') >= 0));
-  if (!fits.length) return null;
-  let roll = rng() * fits.reduce((sum, id) => sum + SPEC[id].weight, 0);
-  for (const id of fits) { roll -= SPEC[id].weight; if (roll < 0) return id; }
-  return fits[fits.length - 1];
+  const pool = POOLS[MAPS[state.map].pool].filter(id => !(id === 'backpack' && find(me, 'backpack') >= 0));
+  let roll = rng() * pool.reduce((sum, id) => sum + SPEC[id].weight, 0);
+  for (const id of pool) { roll -= SPEC[id].weight; if (roll < 0) return id; }
+  return pool[pool.length - 1];
 }
 // A free tile next to `pos` (for a chest knocked off by an arrow); the tile itself if there is none.
 function beside(state, pos, rng) {
@@ -260,10 +310,14 @@ function duel(state, me, rival, ctx, grab) {
 
 // Arrival: a duel with a player standing here, else a chest to pick up, an item tile, your base.
 // New rules: a chest the spikes just knocked off stays there even when the walk ends on those spikes.
+// v2.4.4.4: on a map no duel when this turn already had an attack; an item that does not fit waits in state.offer.
 function arrive(state, me, ctx, stayed, dropped = null) {
   const g = geo(state);
   const others = active(state).filter(p => p.seat !== me.seat && p.pos === me.pos);
-  if (others.length && !stayed) return duel(state, me, others.find(p => p.carry) || others[0], ctx, false);
+  if (others.length && !stayed && !(state.map && state.attacked)) {
+    if (state.map) state.attacked = true;
+    return duel(state, me, others.find(p => p.carry) || others[0], ctx, false);
+  }
   const here = state.chests.findIndex(c => c.pos === me.pos);
   if (here >= 0 && !me.carry && dropped !== me.pos) { me.carry = state.chests.splice(here, 1)[0]; note(state, {kind: 'pick', seat: me.seat, type: me.carry.type}); }
   if (g.kind(me.pos) !== '?' || state.cooldown[me.pos] != null) return;
@@ -272,7 +326,8 @@ function arrive(state, me, ctx, stayed, dropped = null) {
     me.items.push(ITEMS[Math.floor(ctx.rng() * ITEMS.length)]);
   } else {
     const id = draw(state, me, ctx.rng);
-    if (!id) return note(state, {kind: 'full', seat: me.seat});
+    state.cooldown[me.pos] = state.round + ITEM_COOLDOWN;
+    if (!fits(me, id)) { state.offer = {seat: me.seat, id, uses: SPEC[id].uses}; return note(state, {kind: 'offer', seat: me.seat}); }
     me.items.push({id, uses: SPEC[id].uses});
   }
   state.cooldown[me.pos] = state.round + ITEM_COOLDOWN;
@@ -284,12 +339,13 @@ function trapSpots(state, me) {
   return g.adjacent(me.pos).filter(p => !['B', 'o'].includes(g.kind(p)) && !state.traps.some(t => t.pos === p) && !active(state).some(o => o.pos === p));
 }
 // Players the current player may attack before rolling: sword on the same tile or next to it; bow up to 5 tiles away
-// (not in grass, not on their own base).
+// (not in grass, not on their own base). v2.4.4.4: `hand`, anyone on your tile (before or after rolling).
 function targets(state, me) {
   const g = geo(state), rivals = active(state).filter(p => p.seat !== me.seat);
   return {
     sword: find(me, 'sword') >= 0 ? rivals.filter(p => manhattan(g, me.pos, p.pos) <= SPEC.sword.reach).map(p => p.seat) : [],
-    bow: find(me, 'bow') >= 0 ? rivals.filter(p => manhattan(g, me.pos, p.pos) <= SPEC.bow.range && g.kind(p.pos) !== 'g' && p.pos !== p.base).map(p => p.seat) : []
+    bow: find(me, 'bow') >= 0 ? rivals.filter(p => manhattan(g, me.pos, p.pos) <= SPEC.bow.range && g.kind(p.pos) !== 'g' && p.pos !== p.base).map(p => p.seat) : [],
+    hand: rivals.filter(p => p.pos === me.pos).map(p => p.seat)
   };
 }
 
@@ -302,13 +358,23 @@ const ACTIONS = {
     const scooter = state.map ? find(me, 'scooter') : -1;
     if (scooter >= 0) { steps += SPEC.scooter.steps; wear(me, scooter); state.scooter = true; }
     state.roll = roll; state.steps = me.carry ? Math.max(1, steps - 1) : steps; state.phase = 'move';
-    note(state, {kind: 'roll', seat: me.seat, roll, steps: state.steps, ...(scooter >= 0 ? {scooter: true} : {})});
+    // v2.4.4.4: the log says why the steps differ from the die (the page shows it too).
+    note(state, {kind: 'roll', seat: me.seat, roll, steps: state.steps, ...(scooter >= 0 ? {scooter: true} : {}), ...(state.map && me.carry ? {carry: true} : {})});
   },
   move(state, me, d, config, ctx) {
     if (state.phase !== 'move') throw fail(409, '请先掷骰子');
-    const g = geo(state), to = d.to;
-    if (!Number.isSafeInteger(to) || reachOn(g, me.pos, state.steps)[to] == null) throw fail(400, '走不到那一格');
-    const walk = pathOn(g, me.pos, to, state.steps);
+    const g = geo(state);
+    let walk;
+    if (d.path != null) {
+      // v2.4.4.4: the walk the player picked.
+      walk = checkWalk(g, me.pos, d.path, state.steps);
+      if (!walk) throw fail(400, '走不了这条路线');
+    } else {
+      const to = d.to;
+      if (!Number.isSafeInteger(to) || reachOn(g, me.pos, state.steps)[to] == null) throw fail(400, '走不到那一格');
+      walk = routeOn(g, me.pos, to, state.steps, !!(state.map && me.carry));
+    }
+    const to = walk[walk.length - 1];
     const trail = [walk[0]];
     let stopped = null, dropped = null;
     for (const p of walk.slice(1)) {
@@ -334,6 +400,8 @@ const ACTIONS = {
     state.last = {seq: state.seq + 1, seat: me.seat, roll: state.roll, path: trail, trapped: stopped != null};
     if (stopped == null) arrive(state, me, ctx, walk.length === 1, dropped);
     if (bank(state, me, ctx)) return state.map ? placeOrFinish(state, me, config, ctx) : finish(state, ctx, 'goal');
+    // v2.4.4.4: an item that did not fit: the turn waits for the player's choice.
+    if (state.offer) { state.phase = 'offer'; return; }
     endTurn(state, config, ctx);
   },
   item(state, me, d, config, ctx) {
@@ -365,17 +433,20 @@ const ACTIONS = {
     state.traps.push({pos: at, owner: me.seat});
     note(state, {kind: 'use', seat: me.seat, item: 'trap'});
   },
-  // New rules: before rolling, once a turn, rob with a sword or shoot with a bow.
+  // New rules: before rolling, once a turn, rob with a sword or shoot with a bow. v2.4.4.4: or rob someone on your
+  // tile ('hand'), before or after rolling; still one attack a turn.
   attack(state, me, d, config, ctx) {
     if (!state.map) throw fail(400, '未知操作');
-    if (state.phase !== 'roll') throw fail(409, '武器要在掷骰子前使用');
+    const arm = d.with, hand = arm === 'hand';
+    if (hand ? !['roll', 'move'].includes(state.phase) : state.phase !== 'roll') throw fail(409, hand ? '现在不能抢夺' : '武器要在掷骰子前使用');
     if (state.attacked) throw fail(409, '这一回合已经攻击过了');
-    const arm = d.with, rival = state.players[d.seat];
-    if (!['sword', 'bow'].includes(arm) || find(me, arm) < 0) throw fail(400, '你没有这件武器');
+    const rival = state.players[d.seat];
+    if (!hand && (!['sword', 'bow'].includes(arm) || find(me, arm) < 0)) throw fail(400, '你没有这件武器');
     if (!Number.isSafeInteger(d.seat) || !rival || !targets(state, me)[arm].includes(rival.seat))
-      throw fail(400, arm === 'sword' ? '宝剑只能抢同一格或旁边一格的人' : '弓箭只能射 5 格内、不在草丛和对方基地里的人');
+      throw fail(400, hand ? '只能抢和你在同一格的人' : arm === 'sword' ? '宝剑只能抢同一格或旁边一格的人' : '弓箭只能射 5 格内、不在草丛和对方基地里的人');
     state.attacked = true;
     state.last = {seq: state.seq + 1, seat: me.seat, path: [me.pos]};
+    if (hand) return duel(state, me, rival, ctx, false);
     if (arm === 'sword') return duel(state, me, rival, ctx, true);
     wear(me, find(me, 'bow'));
     const roll = die(ctx.rng), hit = roll < SPEC.bow.hit, shot = {kind: 'shot', seat: me.seat, rival: rival.seat, roll, hit, lost: null};
@@ -401,6 +472,27 @@ const ACTIONS = {
     if (d.item === 'backpack') throw fail(400, '背包不能丢');
     me.items.splice(index, 1);
     note(state, {kind: 'discard', seat: me.seat});
+  },
+  // v2.4.4.4: the item that did not fit. `drop` lists items by their place in your list; what is left must make room.
+  swap(state, me, d, config, ctx) {
+    if (!state.map) throw fail(400, '未知操作');
+    if (state.phase !== 'offer' || !state.offer) throw fail(409, '现在没有待选的道具');
+    const drop = d.drop ?? [];
+    if (!Array.isArray(drop) || new Set(drop).size !== drop.length || !drop.every(i => Number.isSafeInteger(i) && i >= 0 && i < me.items.length))
+      throw fail(400, '要丢的道具不对');
+    if (drop.some(i => me.items[i].id === 'backpack')) throw fail(400, '背包不能丢');
+    const offer = state.offer, keep = me.items.filter((it, i) => !drop.includes(i));
+    if (keep.reduce((sum, it) => sum + SPEC[it.id].slots, 0) + SPEC[offer.id].slots > capacity(me)) throw fail(400, '腾出的道具格还不够');
+    me.items = keep;
+    me.items.push({id: offer.id, uses: offer.uses});
+    note(state, {kind: 'swap', seat: me.seat, dropped: drop.length});
+    endTurn(state, config, ctx);
+  },
+  pass(state, me, d, config, ctx) {
+    if (!state.map) throw fail(400, '未知操作');
+    if (state.phase !== 'offer' || !state.offer) throw fail(409, '现在没有待选的道具');
+    note(state, {kind: 'pass', seat: me.seat});
+    endTurn(state, config, ctx);
   }
 };
 function useItem(state, me, d, config, ctx) {
@@ -488,7 +580,10 @@ function view(state, seat) {
     Object.assign(out, {mapId: state.map, attacked: state.attacked, scooter: state.scooter,
       slots: me ? [slotsUsed(me), capacity(me)] : null,
       spots: mine && me.place == null ? trapSpots(state, me) : [],
-      targets: mine && state.phase === 'roll' && !state.attacked ? targets(state, me) : {sword: [], bow: []}});
+      targets: mine && state.phase === 'roll' && !state.attacked ? (({sword, bow}) => ({sword, bow}))(targets(state, me)) : {sword: [], bow: []},
+      // v2.4.4.4 (own fields: older checks compare `targets` whole): who you may rob on your tile, and your item offer.
+      rob: mine && ['roll', 'move'].includes(state.phase) && !state.attacked ? targets(state, me).hand : [],
+      offer: state.offer && state.offer.seat === seat ? {id: state.offer.id, uses: state.offer.uses} : null});
   }
   return out;
 }
@@ -557,10 +652,21 @@ function botV2(state, seat, level, rng) {
   const delay = 700 + rng() * 700 + shown;
   const rivals = active(state).filter(p => p.seat !== seat), has = id => find(me, id) >= 0;
   const armed = has('knife') || has('sword') ? 2 : 0;
+  // v2.4.4.4: an item that did not fit: take it when it is worth more than the cheapest items that make room.
+  if (state.phase === 'offer') {
+    const drop = cfg.items && state.offer ? makeRoom(me, state.offer) : null;
+    return drop ? {action: 'swap', data: {drop}, delay} : {action: 'pass', data: {}, delay};
+  }
   if (state.phase === 'roll') {
     if (cfg.items && me.carry && has('recall') && home[me.pos] > 6) return {action: 'item', data: {item: 'recall'}, delay};
     if (cfg.items && !state.attacked) {
       const aim = targets(state, me), worth = p => p.carry ? WORTH[p.carry.type] : 0;
+      // v2.4.4.4: someone on this tile: rob a carrier, or one with gold when the odds are good.
+      const mate = aim.hand.map(s => state.players[s]).sort((a, b) => worth(b) - worth(a) || b.gold - a.gold)[0];
+      if (mate) {
+        const p = odds(armed, mate.pos === mate.base ? 1 : 0);
+        if (mate.carry ? p > 0.25 : mate.gold >= 2 && p > 0.6) return {action: 'attack', data: {with: 'hand', seat: mate.seat}, delay};
+      }
       // A sword when someone next to you carries a chest, or (not the easy one) has gold to take.
       const near = aim.sword.map(s => state.players[s]).sort((a, b) => worth(b) - worth(a) || b.gold - a.gold)[0];
       if (near && (near.carry || (near.gold >= 2 && odds(2, near.pos === near.base ? 1 : 0) > 0.6))) return {action: 'attack', data: {with: 'sword', seat: near.seat}, delay};
@@ -605,8 +711,8 @@ function botV2(state, seat, level, rng) {
         for (const r of rivals) if (r.carry && r.pos !== r.base) pull = Math.max(pull, odds(armed, 0) * WORTH[r.carry.type] * 6 - far[r.pos] * 4);
         if (pull > -Infinity) s += pull;
       }
-      // Staying put never starts a duel.
-      const target = to !== me.pos && rivals.find(r => r.pos === to);
+      // Staying put never starts a duel, nor does a move after this turn's attack (v2.4.4.4).
+      const target = to !== me.pos && !state.attacked && rivals.find(r => r.pos === to);
       if (target) {
         const p = odds(armed, target.pos === target.base ? 1 : 0);
         s += target.carry ? 140 * p * WORTH[target.carry.type] / 3 - 30 : target.gold >= 2 ? 36 * p - 10 : -10;
@@ -616,12 +722,29 @@ function botV2(state, seat, level, rng) {
     // Quicksand costs less than the step it saves (or the walk past it would never start); idling costs a little.
     if (g.kind(to) === 'q') s -= 2;
     if (to === me.pos) s -= 1;
-    if (me.carry && !shielded && pathOn(g, me.pos, to, state.steps)?.some(p => g.kind(p) === 'x')) s -= 40;
+    // The walk the server takes (round the spikes when it can).
+    if (me.carry && !shielded && routeOn(g, me.pos, to, state.steps, true)?.some(p => g.kind(p) === 'x')) s -= 40;
     if (state.traps.some(t => t.pos === to && t.owner === seat)) s -= 50;
     return s;
   };
   const best = tiles.sort((a, b) => score(b) - score(a) || a - b)[0];
   return {action: 'move', data: {to: best}, delay};
+}
+// What an item is worth to the computer, per use left (a backpack for good).
+const KEEP = {boots: 2.5, trap: 2, shield: 3, recall: 3, knife: 2, sword: 2, bow: 2, scooter: 1.2, buckler: 1.5};
+const keepWorth = it => it.id === 'backpack' ? 10 : KEEP[it.id] * it.uses;
+// The cheapest items to drop so `offer` fits, or null when the offer is not worth more than them.
+function makeRoom(me, offer) {
+  const loose = me.items.map((it, i) => i).filter(i => me.items[i].id !== 'backpack'), need = SPEC[offer.id].slots, cap = capacity(me);
+  let best = null;
+  for (let mask = 0; mask < 1 << loose.length; mask++) {
+    const drop = loose.filter((i, k) => mask >> k & 1);
+    const left = me.items.reduce((sum, it, i) => sum + (drop.includes(i) ? 0 : SPEC[it.id].slots), 0);
+    if (left + need > cap) continue;
+    const cost = drop.reduce((sum, i) => sum + keepWorth(me.items[i]), 0);
+    if (!best || cost < best.cost) best = {drop, cost};
+  }
+  return best && keepWorth(offer) > best.cost ? best.drop : null;
 }
 const botKey = (state, seat, plan) => state.seq + ':' + plan.action;
 
@@ -633,4 +756,4 @@ function tally(previous, result) {
 }
 
 module.exports = {id: 'treasure', seats: 2, seatCount, bots: ['easy', 'normal', 'smart'], away: 'autoplay', pausedActions: [], settings, setup, act, timeout, leave, view, bot, botKey, tally,
-  reach, path, distances, MAP, SIZE, BASES, ITEMS, kind, LIMITS, MAPS, geometry, reachOn, pathOn, distancesOn};
+  reach, path, distances, MAP, SIZE, BASES, ITEMS, kind, LIMITS, MAPS, geometry, reachOn, pathOn, distancesOn, routeOn, checkWalk};
