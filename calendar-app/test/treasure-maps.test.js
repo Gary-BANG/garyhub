@@ -70,15 +70,16 @@ test('treasure maps: setup, item slots, backpack, discarding, boots, scooter, sh
   assert.equal(T.setup(T.settings({map: 'isles', players: 4}), 4, ctx()).chests.length, 6);
   assert.deepEqual(s.players.map(p => p.place), [null, null, null]);
   const me = s.players[0];
-  // Three slots full: only the backpack (no slot) can come from a '?' tile; then there are six.
-  me.items = [item('sword'), item('knife')]; me.pos = canyon(0, 5); turn(s, 0);
+  // Three slots full: a backpack (no slot) still goes in; then there are six.
+  me.items = [item('sword'), item('knife')]; me.pos = canyon(0, 5); turn(s, 0); c.rng = queue([0.99]);
   T.act(s, 0, 'move', {to: canyon(0, 4)}, config, c);
   assert.deepEqual(ids(me), ['sword', 'knife', 'backpack']); assert.ok(s.cooldown[canyon(0, 4)] != null);
   assert.deepEqual(T.view(s, 0).slots, [3, 6]); assert.equal(T.view(s, 1).slots[1], 3);
-  // Nothing fits: the tile keeps its item.
-  me.items = [item('backpack'), item('scooter'), item('buckler')]; me.pos = canyon(0, 5); turn(s, 0);
+  // v2.4.4.4: an item that does not fit is offered (treasure-moves.test.js); leaving it empties the tile.
+  me.items = [item('backpack'), item('scooter'), item('buckler')]; me.pos = canyon(0, 5); turn(s, 0); c.rng = queue([]);
   T.act(s, 0, 'move', {to: canyon(0, 6)}, config, c);
-  assert.equal(me.items.length, 3); assert.equal(s.cooldown[canyon(0, 6)], undefined); assert.equal(s.log.at(-1).kind, 'full');
+  assert.deepEqual([me.items.length, s.phase, s.offer.id], [3, 'offer', 'knife']); assert.ok(s.cooldown[canyon(0, 6)] != null);
+  T.act(s, 0, 'pass', {}, config, c); assert.deepEqual([s.log.at(-1).kind, s.turn, s.offer], ['pass', 1, null]);
   turn(s, 0, 'roll');
   rejects(() => T.act(s, 0, 'discard', {item: 'backpack'}, config, c), 400, /背包/);
   rejects(() => T.act(s, 0, 'discard', {item: 'bow'}, config, c), 400);

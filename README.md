@@ -2,9 +2,9 @@
 
 GaryHub 是使用统一账号的个人工作空间，包含日历与私人记录、账本、待办、学习工具和服务器工具。仓库保存应用源码、脱敏文档与可复现更新器；正式服务通过经过验证的升级包部署，GitHub 合并不会自动更新服务器。
 
-**当前源码版本 v2.4.4.3。** 游戏厅的骰子抢宝箱开房间时可以选四张地图（新手草原 7×7，翡翠峡谷、迷雾雨林、熔岩群岛 11×11 到 15×15），有缩略图和新地形。道具改为 3 格并有使用次数，大地图另有刀剑、弓箭、滑板车、盾牌和背包。不限回合，按先到目标金币的顺序排名。之前开的房间仍按旧规则。
+**当前源码版本 v2.4.4.4。** 游戏厅的骰子抢宝箱掷骰后可以自己选路线（带宝箱时默认绕开地刺，标题写明步数来源）；“？”格的道具放不下时弹窗，可以丢掉已有道具换上或不要；和别人在同一格时掷骰前后都能抢他，每回合只能攻击一次。
 
-安装器 v2.4.4.3-r1 要求 Calendar 和 Tools/Lab 实际运行 v2.4.4.2。审阅基线是 PR #57 合并后的 main 提交 `fddd4ce`。本版本已在本地验证，GitHub 合并与生产安装待记录；v2.4.4.2 已合并到 main，生产安装同样待记录。完整解压后双击 `RUN-UPDATE.cmd` 安装，`ROLLBACK.cmd` 回滚，`PUSH-TO-GITHUB.cmd` 同步源码审查分支。构建命令为 `python scripts/updater/manage.py build --release 2.4.4.3 --output <新的ZIP绝对路径>`。参见[版本说明](docs/GARYHUB_V2_4_4_3.md)、[验证记录](docs/GARYHUB_V2_4_4_3_TESTS.md)及[上一版](docs/GARYHUB_V2_4_4_2.md)。
+安装器 v2.4.4.4-r1 要求 Calendar 和 Tools/Lab 实际运行 v2.4.4.3。审阅基线是 PR #58 合并后的 main 提交 `577b523`。本版本已在本地验证，GitHub 合并与生产安装待记录。v2.4.4.3 已合并到 main；2026-11-29 两个服务的公开 `/health` 都显示 2.4.4.3，安装输出与通知人数未收录。完整解压后双击 `RUN-UPDATE.cmd` 安装，`ROLLBACK.cmd` 回滚，`PUSH-TO-GITHUB.cmd` 同步源码审查分支。构建命令为 `python scripts/updater/manage.py build --release 2.4.4.4 --output <新的ZIP绝对路径>`。参见[版本说明](docs/GARYHUB_V2_4_4_4.md)、[验证记录](docs/GARYHUB_V2_4_4_4_TESTS.md)及[上一版](docs/GARYHUB_V2_4_4_3.md)。
 
 维护日期为 2026-11-29（America/Chicago）。
 
@@ -17,13 +17,14 @@ GaryHub 是使用统一账号的个人工作空间，包含日历与私人记录
 | [Calendar](https://calendar.garyhub.uk) | 日历事项与只读订阅（ICS）、浏览器推送、日记、健康记录、私人账本与月度预算、固定开支、Todo、Research Dictionary、个人音乐库 | `calendar-app/` |
 | [Tools](https://tools.garyhub.uk) | 可搜索工具图标与 Dock；设置中心（`/personalize/`）；个人网站导航、学习中心、成绩规划、Markdown Viewer、PDF 浅灰转换、图片局部消除、Reading、服务器监控、AI 日志及权限控制工具 | `lab-service/` |
 | [ECE 470 Lab](https://lab.garyhub.uk/lab/) | 机器人学练习、题库导入、代码运行、个人进度与作业分发 | `lab-service/public/lab/` |
-| [游戏厅](https://games.garyhub.uk) | 需登录。实时房间（房间码与邀请、准备、服务器计时、掉线暂停与重连、延迟显示）：词语默契、对战猜数字、合作小车，以及可加电脑对手、支持托管的骰子抢宝箱（四张地图、道具格与武器、按名次结束）与大富翁（交易、拍卖、三种胜负方式、破产清算）；双人轮流游戏“白日梦想家” | `lab-service/games-host.cjs`、`lab-service/public/games/`、`calendar-app/play-rooms.js`、`play-word.js`、`play-digits.js`、`play-car.js`、`play-treasure.js`、`play-treasure-maps.js`、`play-monopoly.js`、`games-api.js` |
+| [游戏厅](https://games.garyhub.uk) | 需登录。实时房间（房间码与邀请、准备、服务器计时、掉线暂停与重连、延迟显示）：词语默契、对战猜数字、合作小车，以及可加电脑对手、支持托管的骰子抢宝箱（四张地图、道具格与武器、按名次结束、自选路线、同格抢夺）与大富翁（交易、拍卖、三种胜负方式、破产清算）；双人轮流游戏“白日梦想家” | `lab-service/games-host.cjs`、`lab-service/public/games/`、`calendar-app/play-rooms.js`、`play-word.js`、`play-digits.js`、`play-car.js`、`play-treasure.js`、`play-treasure-maps.js`、`play-monopoly.js`、`games-api.js` |
 | [外站链接](https://sites.garyhub.uk) | GaryHub 之外的公开网站（ECE 470 Motion Notes、光影手记摄影课程），粒子背景与悬停预览；链接在新标签页打开 | `lab-service/public/sites/` |
 
 Calendar 使用 Node.js 20、Express 与 SQLite；Tools/Lab 使用 Node 原生 HTTP，浏览器端运行文档处理和 Python/WASM。应用依赖已包含在既有生产镜像和本地静态资源中；升级器基于现场镜像离线构建，无需在生产服务器在线安装 npm 包。
 
 ## 当前功能与使用边界
 
+- 骰子抢宝箱操作（v2.4.4.4）：`move` 可带 `path`（玩家选的路线），服务器用 `checkWalk` 逐格核对；没带时 `routeOn` 选路，地图房间带宝箱时先少踩地刺。“？”格放不下的道具让对局停在 `offer` 阶段，只有本人的视图带 `offer`，`swap`（按列表位置丢道具）或 `pass` 结束这一步，超时由电脑按价值决定。视图的 `rob` 列出同一格可抢的人，`attack` 的 `hand` 在掷骰前后都可用；`state.attacked` 让每回合只有一次攻击（含走到别人格子上的抢夺）。参见[骰子抢宝箱操作](docs/GARYHUB_V2_4_4_4.md)。
 - 骰子抢宝箱地图（v2.4.4.3）：房间设置有 `map` 时用新规则（`calendar-app/play-treasure.js` 的 `state.map` 分支），没有时仍是 7×7 加回合数的旧规则。地图、地形和道具数值在 `calendar-app/play-treasure-maps.js`，页面加载逐字节相同的 `lab-service/public/games/play/treasure-maps.js`，测试和安装后都核对两者一致。新操作 `attack`（宝剑／弓箭，掷骰前每回合一次）和 `discard`，道具在服务器上按格数和次数检查，别人的道具只给数量。到达目标金币的人记入 `place` 并离场，剩一人时结束。参见[骰子抢宝箱地图](docs/GARYHUB_V2_4_4_3.md)。
 - 个人网站导航可作为访客临时使用。登录并勾选保存后，可自行决定是否在当前浏览器保留网站副本。账号仅同步书签信息。浏览器可从原文件或本机副本打开，清除站点数据或更换设备后需在该设备关联一次。普通选择产生的副本可通过卡片上的「更新副本」替换。参见[个人网站导航](docs/GARYHUB_V2_4_4_2.md)。
 - 大富翁电脑与破产（v2.4.3.4）：三档电脑的参数都在 `calendar-app/play-monopoly.js` 的 `LEVELS`（留钱底线与看几掷、交易门槛随进度、还价比例、缺钱卖地、溢价、拍卖上限）；估值用剩余回合（`horizon`）、前方期望过路费（`exposure`）与以后的过路费（`earning`）。新房间的 `state.liquidate` 让破产按银行价清算、地产退回银行；没有这个字段的旧房间仍交给债主。
