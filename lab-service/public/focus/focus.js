@@ -1,7 +1,9 @@
 /* GaryHub focus timer (v2.4.5.0). A pomodoro that runs in this page on wall-clock time (so a sleeping tab or a reload
    loses nothing), with calm background sounds (sound.js). Signed in, each focus period is saved with what it was for —
    a Study Hub course, a Calendar task, a to-do, or free focus — through /api/hub/focus/sessions; unsent records wait in
-   this browser and are sent again later (the page's own id makes a resend harmless). Guests can use the timer only. */
+   this browser and are sent again later (the page's own id makes a resend harmless). Guests can use the timer only.
+   v2.4.5.1: focus and break lengths are set right under the dial (a running period can be lengthened by 5 minutes),
+   and white noise sits beside the controls — a sound picked plays at once. */
 (() => {
   'use strict';
   const $ = id => document.getElementById(id);
@@ -9,8 +11,10 @@
   const STORE = 'garyhub.focus.v1', QUEUE = 'garyhub.focus.queue.v1', MINUTE = 60_000;
   const TEXT = {
     zh: {title: '专注', focus: '专注', short: '短休息', long: '长休息', free: '自由专注', freeAs: label => '自由专注 · ' + label,
-      start: '开始', pause: '暂停', resume: '继续', reset: '结束这一段', skip: '跳到下一段', immerse: '沉浸', durations: '时长', exit: '退出沉浸',
-      round: (n, of) => '第 ' + n + ' 轮 · 共 ' + of + ' 轮一组', sound: '背景声', off: '关', rain: '雨声', waves: '海浪', fire: '篝火', white: '白噪声', pink: '粉噪声', brown: '棕噪声',
+      start: '开始', pause: '暂停', resume: '继续', reset: '结束这一段', skip: '跳到下一段', immerse: '沉浸', durations: '更多设置', exit: '退出沉浸',
+      round: (n, of) => '第 ' + n + ' 轮 · 共 ' + of + ' 轮一组', sound: '白噪声 · 背景声', off: '关', rain: '雨声', waves: '海浪', fire: '篝火', white: '白噪声', pink: '粉噪声', brown: '棕噪声',
+      lenFocus: '专注', lenBreak: '休息', lenLong: '长休息', unit: '分钟', less: m => '少 ' + m + ' 分钟', more: m => '多 ' + m + ' 分钟', extend: '+5 分钟', extended: '这一段多加了 5 分钟。',
+      soundHint: '点一下就开始播放；计时开始后随专注播放，休息时默认停下。', soundPlaying: kind => '正在播放：' + kind + '。',
       breakSound: '休息时也播放', volume: '音量', stats: '专注记录', today: '今天（分钟）', week: '本周（小时）', streak: '连续天数', recent: '最近的记录',
       weekOf: date => date + ' 起的一周', none: '这周还没有专注记录。', guest: '登录后会记录每段专注的时长，学习中心和今日面板会显示本周学了多久。', signIn: '登录',
       sheet: '这次专注做什么？', course: '课程', task: '日程', todo: '待办', freeTab: '自由', noCourse: '学习中心里还没有课程。', noTask: '近两周没有未完成的日程。', noTodo: '没有未完成的待办。',
@@ -21,8 +25,10 @@
       focusDone: '专注结束，休息一下。', breakDone: '休息结束，准备下一轮。', keys: '空格 开始 / 暂停 · F 沉浸', removeAsk: '删除这条专注记录？', min: m => m + ' 分钟',
       hm: (h, m) => (h ? h + ' 小时 ' : '') + m + ' 分', kinds: {course: '课程', task: '日程', todo: '待办', free: '自由'}, days: ['日', '一', '二', '三', '四', '五', '六'], noAudio: '这个浏览器不支持背景声。'},
     en: {title: 'Focus', focus: 'Focus', short: 'Short break', long: 'Long break', free: 'Free focus', freeAs: label => 'Free focus · ' + label,
-      start: 'Start', pause: 'Pause', resume: 'Resume', reset: 'End this period', skip: 'Skip to next', immerse: 'Immerse', durations: 'Durations', exit: 'Leave immersion',
-      round: (n, of) => 'Round ' + n + ' of ' + of, sound: 'Sound', off: 'Off', rain: 'Rain', waves: 'Waves', fire: 'Campfire', white: 'White', pink: 'Pink', brown: 'Brown',
+      start: 'Start', pause: 'Pause', resume: 'Resume', reset: 'End this period', skip: 'Skip to next', immerse: 'Immerse', durations: 'More settings', exit: 'Leave immersion',
+      round: (n, of) => 'Round ' + n + ' of ' + of, sound: 'White noise · sounds', off: 'Off', rain: 'Rain', waves: 'Waves', fire: 'Campfire', white: 'White noise', pink: 'Pink noise', brown: 'Brown noise',
+      lenFocus: 'Focus', lenBreak: 'Break', lenLong: 'Long break', unit: 'min', less: m => m + ' min less', more: m => m + ' min more', extend: '+5 min', extended: '5 more minutes added to this period.',
+      soundHint: 'Tap to play now; once the timer runs it plays with focus and pauses for breaks.', soundPlaying: kind => 'Playing: ' + kind + '.',
       breakSound: 'Keep playing in breaks', volume: 'Volume', stats: 'Focus record', today: 'Today (min)', week: 'This week (h)', streak: 'Day streak', recent: 'Recent periods',
       weekOf: date => 'Week of ' + date, none: 'No focus recorded this week yet.', guest: 'Sign in to record each focus period; Study Hub and Today then show your week.', signIn: 'Sign in',
       sheet: 'What is this focus for?', course: 'Courses', task: 'Calendar', todo: 'To-dos', freeTab: 'Free', noCourse: 'No courses in Study Hub yet.', noTask: 'No open tasks in the next two weeks.', noTodo: 'No open to-dos.',
@@ -56,7 +62,12 @@
   if (!run || !['focus', 'short', 'long'].includes(run.phase)) run = fresh();
   const persist = () => write(STORE, {settings, run});
 
-  let user = null, data = null, csrf = null, tab = 'course', wakeLock = null, noteTimer = 0;
+  // listening: a sound picked while the timer is stopped plays at once, until the timer starts or pauses.
+  let user = null, data = null, csrf = null, tab = 'course', wakeLock = null, noteTimer = 0, listening = false;
+  // v2.4.5.1: lengths can be changed right under the dial (and in "more settings").
+  const LIMITS = {focus: [1, 180], short: [1, 60], long: [1, 90], every: [2, 8]};
+  const clamp = (key, value, fallback) => { const v = Math.round(Number(value)); return Number.isFinite(v) && String(value).trim() !== '' ? Math.max(LIMITS[key][0], Math.min(LIMITS[key][1], v)) : fallback; };
+  const untouched = () => !run.running && !run.started && run.left >= run.total;
   const left = () => run.running ? Math.max(0, run.endsAt - Date.now()) : run.left;
   const fmt = ms => { const s = Math.ceil(ms / 1000); return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); };
 
@@ -114,15 +125,28 @@
     if (run.running) return;
     const now = Date.now();
     if (run.phase === 'focus' && !run.started) { run.started = now; run.id = uuid(); run.active = 0; }
-    run.running = true; run.resumedAt = now; run.endsAt = now + run.left;
+    run.running = true; run.resumedAt = now; run.endsAt = now + run.left; listening = false;
     persist(); applySound(); lock(); render();
   }
   function pause() {
     if (!run.running) return;
     const now = Date.now();
     if (run.phase === 'focus') run.active += now - run.resumedAt;
-    run.left = Math.max(0, run.endsAt - now); run.running = false; run.endsAt = null; run.resumedAt = null;
+    run.left = Math.max(0, run.endsAt - now); run.running = false; run.endsAt = null; run.resumedAt = null; listening = false;
     persist(); applySound(); unlock(); render();
+  }
+  // A length changed under the dial; a period that has not started yet takes it at once.
+  function setLength(key, value) {
+    settings[key] = clamp(key, value, settings[key]);
+    if (untouched() && (key === 'focus' ? run.phase === 'focus' : run.phase === key)) run = fresh(run.phase, run.round);
+    persist(); render();
+  }
+  // Five more minutes for the period under way (a focus period stays within four hours).
+  function extend() {
+    if (untouched() || run.total + 5 * MINUTE > 4 * 60 * MINUTE) return;
+    if (run.running) run.endsAt += 5 * MINUTE; else run.left += 5 * MINUTE;
+    run.total += 5 * MINUTE;
+    persist(); render(); note(t().extended);
   }
   function moveTo(phase, round, autostart) {
     run = fresh(phase, round);
@@ -170,8 +194,14 @@
   function unlock() { try { wakeLock?.release(); } catch {} wakeLock = null; }
   function applySound() {
     if (!Sound) return;
-    const want = settings.sound !== 'off' && run.running && (run.phase === 'focus' || settings.breakSound);
+    const want = settings.sound !== 'off' && (run.running ? run.phase === 'focus' || settings.breakSound : listening);
     if (want) Sound.start(settings.sound); else Sound.stop();
+    renderSound();
+  }
+  function renderSound() {
+    const s = t(), playing = Sound?.playing;
+    for (const chip of $('fx-sounds').children) chip.classList.toggle('live', chip.dataset.kind === playing);
+    $('fx-sound-hint').textContent = playing ? s.soundPlaying(s[playing]) + ' ' + s.soundHint : s.soundHint;
   }
 
   // ---- Drawing -----------------------------------------------------------------------------------------------------
@@ -192,6 +222,16 @@
     $('fx-skip').setAttribute('aria-label', s.skip); $('fx-skip').title = s.skip;
     $('fx-reset').disabled = !run.running && run.left >= run.total && !run.started;
     document.title = (run.running || run.left < run.total ? fmt(ms) + ' · ' + s[run.phase] : s.title) + ' · GaryHub';
+    // Lengths can be set before a period starts; once it runs, it can only be lengthened.
+    const idle = untouched(), breakKey = run.phase === 'long' ? 'long' : 'short';
+    $('fx-lengths').hidden = !idle;
+    $('fx-extend').hidden = idle;
+    $('fx-len-break-label').textContent = breakKey === 'long' ? s.lenLong : s.lenBreak;
+    for (const [input, key] of [['fx-len-focus', 'focus'], ['fx-len-break', breakKey]]) {
+      const field = $(input);
+      field.max = String(LIMITS[key][1]);
+      field.value = String(settings[key]);
+    }
   }
   function tick() {
     if (run.running && Date.now() >= run.endsAt) finish();
@@ -210,10 +250,18 @@
       ['fx-free-text', 'freeText'], ['fx-free-ok', 'use'], ['fx-settings-title', 'settings'], ['fx-l-focus', 'focusMin'], ['fx-l-short', 'shortMin'], ['fx-l-long', 'longMin'], ['fx-l-every', 'every'],
       ['fx-l-autobreak', 'autoBreak'], ['fx-l-autofocus', 'autoFocus'], ['fx-l-notify', 'notify'], ['fx-settings-save', 'save'], ['fx-settings-cancel', 'cancel']]) $(id).textContent = s[key];
     $('fx-volume').setAttribute('aria-label', s.volume);
+    for (const [id, key] of [['fx-len-focus-label', 'lenFocus'], ['fx-unit-focus', 'unit'], ['fx-unit-break', 'unit'], ['fx-extend', 'extend']]) $(id).textContent = s[key];
+    for (const [id, text] of [['fx-focus-less', s.less(5)], ['fx-focus-more', s.more(5)], ['fx-break-less', s.less(1)], ['fx-break-more', s.more(1)]]) { $(id).setAttribute('aria-label', text); $(id).title = text; }
+    // White noise first: it is what most people reach for. Picking a sound plays it now.
     const sounds = $('fx-sounds');
-    sounds.replaceChildren(...['off', 'rain', 'waves', 'fire', 'white', 'pink', 'brown'].map(kind => el('button', {type: 'button', class: 'fx-chip', role: 'radio', 'aria-checked': String(settings.sound === kind), text: s[kind],
-      onclick: () => { settings.sound = kind; persist(); staticText(); if (kind !== 'off' && !run.running) { if (Sound?.supported) Sound.start(kind); else note(s.noAudio); setTimeout(() => { if (!run.running && settings.sound === kind) Sound?.stop(); }, 4000); } else applySound(); }})));
-    renderTarget(); render(); renderStats();
+    sounds.replaceChildren(...['off', 'white', 'pink', 'brown', 'rain', 'waves', 'fire'].map(kind => el('button', {type: 'button', class: 'fx-chip', role: 'radio', 'data-kind': kind, 'aria-checked': String(settings.sound === kind),
+      text: s[kind], onclick: () => {
+        settings.sound = kind; listening = kind !== 'off'; persist();
+        if (kind !== 'off' && !Sound?.supported) note(s.noAudio);
+        for (const chip of sounds.children) chip.setAttribute('aria-checked', String(chip.dataset.kind === kind));
+        applySound();
+      }})));
+    renderTarget(); render(); renderStats(); renderSound();
   }
   const hm = seconds => { const m = Math.round(seconds / 60); return t().hm(Math.floor(m / 60), m % 60); };
   function renderStats() {
@@ -281,9 +329,8 @@
     $('fx-settings').showModal();
   }
   function saveSettings() {
-    const num = (id, lo, hi, fallback) => { const v = Math.round(Number($(id).value)); return Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : fallback; };
-    Object.assign(settings, {focus: num('fx-s-focus', 5, 120, 25), short: num('fx-s-short', 1, 30, 5), long: num('fx-s-long', 5, 60, 15), every: num('fx-s-every', 2, 8, 4),
-      autoBreak: $('fx-s-autobreak').checked, autoFocus: $('fx-s-autofocus').checked, notify: $('fx-s-notify').checked});
+    Object.assign(settings, {focus: clamp('focus', $('fx-s-focus').value, settings.focus), short: clamp('short', $('fx-s-short').value, settings.short), long: clamp('long', $('fx-s-long').value, settings.long),
+      every: clamp('every', $('fx-s-every').value, settings.every), autoBreak: $('fx-s-autobreak').checked, autoFocus: $('fx-s-autofocus').checked, notify: $('fx-s-notify').checked});
     if (settings.notify && 'Notification' in window && Notification.permission === 'default') Notification.requestPermission().catch(() => {});
     // A period that has not started yet takes the new length at once.
     if (!run.running && !run.started && run.left >= run.total) { run = fresh(run.phase, run.round); }
@@ -314,6 +361,17 @@
     $('fx-free-ok').onclick = () => choose({kind: 'free', key: '', label: $('fx-free-label').value.replace(/[\u0000-\u001f]/g, '').trim().slice(0, 40)});
     $('fx-free-label').addEventListener('keydown', event => { if (event.key === 'Enter') { event.preventDefault(); $('fx-free-ok').click(); } });
     $('fx-settings-open').onclick = openSettings;
+    const breakKey = () => (run.phase === 'long' ? 'long' : 'short');
+    $('fx-focus-less').onclick = () => setLength('focus', settings.focus > 5 ? Math.ceil(settings.focus / 5) * 5 - 5 : settings.focus - 1);
+    $('fx-focus-more').onclick = () => setLength('focus', settings.focus < 5 ? settings.focus + 1 : Math.floor(settings.focus / 5) * 5 + 5);
+    $('fx-break-less').onclick = () => setLength(breakKey(), settings[breakKey()] - 1);
+    $('fx-break-more').onclick = () => setLength(breakKey(), settings[breakKey()] + 1);
+    $('fx-len-focus').addEventListener('change', () => setLength('focus', $('fx-len-focus').value));
+    $('fx-len-break').addEventListener('change', () => setLength(breakKey(), $('fx-len-break').value));
+    for (const id of ['fx-len-focus', 'fx-len-break']) $(id).addEventListener('keydown', event => { if (event.key === 'Enter') { event.preventDefault(); $(id).blur(); } });
+    $('fx-extend').onclick = extend;
+    // Tapping the time before a period starts goes to its length.
+    $('fx-time').addEventListener('click', () => { if (untouched()) { const field = run.phase === 'focus' ? $('fx-len-focus') : $('fx-len-break'); field.focus(); field.select?.(); } });
     $('fx-settings').addEventListener('close', () => { if ($('fx-settings').returnValue === 'ok') saveSettings(); });
     $('fx-immerse').onclick = () => immerse(true);
     $('fx-exit').onclick = () => immerse(false);

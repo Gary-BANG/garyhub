@@ -4,11 +4,11 @@
 
 ## 当前源码与部署证据
 
-- **v2.4.5.0（当前源码，本地验证）** Calendar 新增“导入课程截止日期”（`/deadlines/`，`course-feeds.js`）：粘贴 ICS 订阅链接，作业、测验、考试变成从截止前几天开始的事项，按默认提醒设置提醒；服务器每 6 小时同步，只改账号没动过的事项，删掉的不再加回；只抓 https/443 且解析到公网地址的链接，页面只见打码后的地址。Tools 新增“专注计时”（`/focus/`）：番茄钟、浏览器生成的白噪声（雨声、海浪、篝火等）、沉浸模式；登录后按课程／事项／待办记录时长（`focus-api.js`，幂等编号），学习中心和首页“今天”显示本周时长。游戏厅新增“棋类对弈”（`play-stones.js`：五子棋、围棋 9/13/19 路数子、黑白棋，三档电脑，悔棋需对方同意）和“双人迷宫”（`play-maze.js`：导航员看全图、探路者只收到视野内的格子，房间平台新增按座位发帧）。新表 `course_feeds`、`course_feed_items`、`focus_sessions`，无外键，已加入账号删除清单。严格运行基线为 v2.4.4.4（2026-12-01 两服务 `/health` 为 2.4.4.4），审阅基线为 PR #59 的 main `9e82c55`（树与 `8011caa` 相同）。单元测试与隔离检查结果见验证记录；GitHub 合并、生产安装及实际发布通知人数待记录。参见[版本说明](GARYHUB_V2_4_5_0.md)与[验证记录](GARYHUB_V2_4_5_0_TESTS.md)。
+- **v2.4.5.1（当前源码，本地验证）** 棋类对弈的围棋电脑：普通和精明改由 KataGo 的神经网络下棋（g170 b6c96，CC0，3.8 MB，放在 `calendar-app/go-net/`；`go-net.js` 用纯 JavaScript 读取模型、按 KataGo 第 7 版输入计算网络，精明加 PUCT 树搜索，9/13/19 路通用），网络在 `go-think.js` 的一个 worker 线程里计算，排队满或出错时退回原来的引擎；`play-rooms.js` 到点再问电脑一次（`ctx.fire`），还在算就 `{wait}`。数子时按网络的归属标死子。本地对局普通档对原精明 9 路 6:0，精明对普通 6:0，精明对原精明 13 路 2:0、19 路 1:0。专注计时：表盘下直接调专注（1–180 分钟）和休息时长，开始后可 +5 分钟，“时长”改名“更多设置”；白噪声移到按钮下面，点一下就播放。无新表、接口或依赖。严格运行基线为 v2.4.5.0（2026-12-01 两服务 `/health` 为 2.4.5.0），审阅基线为 PR #60 的 main `209636b`（树与 `c291dd7` 相同）。单元测试与隔离检查结果见验证记录；GitHub 合并、生产安装及实际发布通知人数待记录。参见[版本说明](GARYHUB_V2_4_5_1.md)与[验证记录](GARYHUB_V2_4_5_1_TESTS.md)。
+
+- **v2.4.5.0（PR #60 已合并至 main `209636b`；2026-12-01 两服务 `/health` 为 2.4.5.0）** Calendar 新增“导入课程截止日期”（`/deadlines/`，`course-feeds.js`）：粘贴 ICS 订阅链接，作业、测验、考试变成从截止前几天开始的事项，按默认提醒设置提醒；服务器每 6 小时同步，只改账号没动过的事项，删掉的不再加回；只抓 https/443 且解析到公网地址的链接，页面只见打码后的地址。Tools 新增“专注计时”（`/focus/`）：番茄钟、浏览器生成的白噪声（雨声、海浪、篝火等）、沉浸模式；登录后按课程／事项／待办记录时长（`focus-api.js`，幂等编号），学习中心和首页“今天”显示本周时长。游戏厅新增“棋类对弈”（`play-stones.js`：五子棋、围棋 9/13/19 路数子、黑白棋，三档电脑，悔棋需对方同意）和“双人迷宫”（`play-maze.js`：导航员看全图、探路者只收到视野内的格子，房间平台新增按座位发帧）。新表 `course_feeds`、`course_feed_items`、`focus_sessions`，无外键，已加入账号删除清单。严格运行基线为 v2.4.4.4（2026-12-01 两服务 `/health` 为 2.4.4.4），审阅基线为 PR #59 的 main `9e82c55`（树与 `8011caa` 相同）。Calendar 203 项、Lab 116 项单元测试，两种能力组合各 25 组隔离检查在本地通过。安装输出与实际发布通知人数未收录。参见[版本说明](GARYHUB_V2_4_5_0.md)与[验证记录](GARYHUB_V2_4_5_0_TESTS.md)。
 
 - **v2.4.4.4（PR #59 已合并至 main `9e82c55`；2026-12-01 两服务 `/health` 为 2.4.4.4）** 骰子抢宝箱掷骰后可以自己选路线：点格子画出路线并标出累计步数，带宝箱时默认少踩地刺，可一段段修改，服务器逐格核对；标题写明步数来源（如“掷出 2 · 带宝箱 −1 → 1 步”）。“？”格从整张图的道具里抽，放不下时进入 `offer` 阶段，只有本人看得到是什么，可勾选丢掉已有道具换上（`swap`）或不要（`pass`），超时由电脑按价值决定。同一格的玩家掷骰前后都能直接抢（`attack` 的 `hand`），每回合只能攻击一次。选路线对旧规则房间也有效，其余只用于地图房间。严格运行基线为 v2.4.4.3，审阅基线为 PR #58 的 main `577b523`（树与 `44f45d1` 相同）。Calendar 171 项、Lab 115 项单元测试，两种能力组合各 23 组隔离检查在本地通过。安装输出与实际发布通知人数未收录。参见[版本说明](GARYHUB_V2_4_4_4.md)与[验证记录](GARYHUB_V2_4_4_4_TESTS.md)。
-
-- **v2.4.4.3（PR #58 已合并至 main `577b523`；2026-11-29 两服务 `/health` 为 2.4.4.3）** 骰子抢宝箱开房间时选地图（新手草原 7×7 目标 15，翡翠峡谷 11×11、迷雾雨林 13×13、熔岩群岛 15×15 目标 25），卡片与大厅有缩略图；新地形有河水与桥、山地（2 步）、草丛（射不到）和传送门。道具 3 格（背包 6 格）、有使用次数、可丢弃；疾风靴 +5 步两次，护盾也挡地刺；大地图另有小刀、宝剑、弓箭、滑板车、盾牌、背包，掷骰前可抢或射一次。不限回合，按到达目标的先后排名，到达者离场。三档电脑会用新道具，只看公开信息。没有地图的旧房间仍按旧规则。严格运行基线为 v2.4.4.2，审阅基线为 PR #57 的 main `fddd4ce`（树与 `b461658` 相同）。Calendar 167 项、Lab 115 项单元测试，两种能力组合各 22 组隔离检查在本地通过。安装输出与实际发布通知人数未收录。参见[版本说明](GARYHUB_V2_4_4_3.md)与[验证记录](GARYHUB_V2_4_4_3_TESTS.md)。
 
 本节只保留最近三个版本的完整条目。更早版本的完整记录在各自的版本文档末尾“项目档案历史记录”一节；发新版时，把最旧的一条原样移入其版本文档，并在下表补一行。
 
@@ -19,9 +19,10 @@
 
 | 版本 | 内容 | GitHub | 生产证据 | 记录 |
 |---|---|---|---|---|
-| 2.4.5.0 | 课程截止日期导入（ICS）、专注计时与白噪声、棋类对弈（五子棋／围棋／黑白棋）、双人迷宫 | 本地审查分支 | 待现场安装 | [说明](GARYHUB_V2_4_5_0.md)、[验证](GARYHUB_V2_4_5_0_TESTS.md) |
+| 2.4.5.1 | 围棋电脑改用 KataGo 神经网络（普通、精明，worker 线程，数子按网络标死子）、专注计时表盘下调时长、白噪声放到按钮旁 | 本地审查分支 | 待现场安装 | [说明](GARYHUB_V2_4_5_1.md)、[验证](GARYHUB_V2_4_5_1_TESTS.md) |
+| 2.4.5.0 | 课程截止日期导入（ICS）、专注计时与白噪声、棋类对弈（五子棋／围棋／黑白棋）、双人迷宫 | PR #60，main `209636b` | 2026-12-01 `/health`；未收录 | [说明](GARYHUB_V2_4_5_0.md)、[验证](GARYHUB_V2_4_5_0_TESTS.md) |
 | 2.4.4.4 | 骰子抢宝箱：自己选路线与步数说明、道具放不下时换或不要、同格抢夺与每回合一次攻击 | PR #59，main `9e82c55` | 2026-12-01 `/health`；未收录 | [说明](GARYHUB_V2_4_4_4.md)、[验证](GARYHUB_V2_4_4_4_TESTS.md) |
-| 2.4.4.3 | 骰子抢宝箱：四张地图与缩略图、新地形、道具格与次数、武器与盾牌、按名次结束 | PR #58，main `577b523` | 2026-11-29 `/health`；未收录 | [说明](GARYHUB_V2_4_4_3.md)、[验证](GARYHUB_V2_4_4_3_TESTS.md) |
+| 2.4.4.3 | 骰子抢宝箱：四张地图与缩略图、新地形、道具格与次数、武器与盾牌、按名次结束 | PR #58，main `577b523` | 2026-11-29 `/health`；未收录 | [历史记录](GARYHUB_V2_4_4_3.md#项目档案历史记录) |
 | 2.4.4.2 | 本机网站副本、点名称重开、原文件续权和全屏 | PR #57，main `fddd4ce` | 由 v2.4.4.3 的 `/health` 间接证明；未收录 | [历史记录](GARYHUB_V2_4_4_2.md#项目档案历史记录) |
 | 2.4.4.1 | 个人网站导航原生／普通选择、目录相对路径、选取反馈 | 本地审查分支 | 未收录 | [历史记录](GARYHUB_V2_4_4_1.md#项目档案历史记录) |
 | 2.4.4.0 | 个人网站导航、本机 HTML／文件夹／ZIP、私有书签和授权失效提醒 | PR #56，main `1aa5eca` | 安装日志未收录 | [历史记录](GARYHUB_V2_4_4_0.md#项目档案历史记录) |
@@ -87,6 +88,7 @@
 - **服务器替用户抓取地址**（v2.4.5.0 课程日历）：只收 https、443 端口、不带账号密码的地址，拒绝本站与内部名称；用 `https.get` 的 `lookup` 在连接时核对解析出的每个地址都是公网地址（IP 字面量单独核对），每次跳转重新核对，限大小和总时长；完整地址只存服务器，页面只给打码后的。隔离环境不能联网，抓取逻辑靠注入 `fetcher` 的单元测试，隔离检查只核对各种被拒地址。
 - **含隐藏信息的实时游戏**（v2.4.5.0 迷宫）：在 `realtime` 里声明 `perSeat`，`play-rooms.js` 按座位调用 `frame(state, seat)` 分别发帧；视图和帧都只放该角色能看的东西，隔离检查要核对对方的完整信息从未出现在帧和视图里。
 - **耗时的电脑对手**（v2.4.5.0 棋类）：房间会先问一次计划、到时间再问一次才执行；第一次只返回占位计划，第二次才计算并按局面缓存，避免拖慢玩家落子的回显。带剪枝的搜索不能给结果加随机扰动（被剪掉的着法返回的是界而不是值，加扰动会选中更差的着），黑白棋精明档曾因此输给新手档。电脑对局模拟用 `Math.random`：模 2³¹ 的线性同余随机数让五子棋结果随种子大幅摆动。
+- **服务器上的神经网络**（v2.4.5.1 围棋）：计算放进 `worker_threads`，主线程只排队和接收结果；worker 先挂好 `message` 监听再 `unref()`（挂监听会重新占住进程），有任务时 `ref()`、空闲时 `unref()`，否则进程要么提前退出、要么测试跑完不退出。房间电脑需要异步结果时，`bot` 在 `ctx.fire` 时回 `{wait}`，不要在计划阶段返回 null（那样不会再排定）。KataGo 的面积计分网络在一方停着后按“再停就结束、盘面照算”判断归属，按协议移除死子的数子要用去掉停着历史的局面来看。测试网络强弱的局面要先让网络自己评估：看似要紧的提子，网络可能认为对方早已死净、去下更大的地方。开房间每个地址每小时限 30 次，经 Tools/Lab 代理的请求在隔离检查里共用一个地址，前面的套件已经用掉大半：新的房间检查在开房间请求上带自己的 `X-Forwarded-For` 测试地址（Lab 会把它转给 Calendar）。
 - **本机网站副本**保存在 Tools 来源的 IndexedDB，按账号和书签隔离。原文件可读时优先打开原文件。普通选择的副本在更新时原子替换，文件夹和 ZIP 保留所支持的网页资源。删除书签会清理该浏览器的副本，其他设备下次同步导航时清理。
 - **本机网站文件选择**需在可读 HTML 入口确定后再启用保存。原生选择器可存在但被取消或拒绝，普通 input 必须放在当前弹窗内。测试要从可见选择按钮触发浏览器的文件选择事件，覆盖带和不带所选根目录名的路径。
 - **浏览器文件授权**从 Tools 来源下的文件句柄查询，只在用户点击时请求授权。通知按账号、书签、设备与当前失效状态去重。浏览器关闭或新设备无句柄时无法判断原设备状态。
@@ -127,10 +129,11 @@
 | 骰子抢宝箱、大富翁 | calendar-app/play-treasure.js（v2.4.4.3 起分旧规则与地图规则，地图与道具数值在 play-treasure-maps.js，与 lab-service/public/games/play/treasure-maps.js 逐字节相同；v2.4.4.4 起 `checkWalk`／`routeOn` 管路线，`offer` 阶段与 `swap`／`pass` 管放不下的道具，`attack` 的 `hand` 是同格抢夺）、play-monopoly.js（v2.4.3.3 起含胜负方式、交易、拍卖、电脑理由、事件列表与资产记录；v2.4.3.4 起含破产清算与电脑的估值、留钱、卖地、收购参数 `LEVELS`）、play-rooms.js（seatCount、托管、takeover、ctx.bot）；public/games/play/board.js（棋盘、骰子与动画速度，两款共用）、treasure.js、monopoly.js |
 | 课程截止日期导入（v2.4.5.0） | calendar-app/course-feeds.js（ICS 解析、地址核对与抓取、同步、接口与 6 小时任务）、public/deadlines/；首页按钮在 public/index.html 与 calendar-extras.js |
 | 专注计时（v2.4.5.0） | lab-service/public/focus/（focus.js 计时与记录、sound.js 白噪声、focus.css）；calendar-app/focus-api.js（记录与汇总）、today-api.js 的 `focus`；lab-service/hub-extras.cjs 的 `/api/hub/focus`（加学习中心课程）、server.cjs 的代理规则；lab-service/public/academic/focus-week.js、home/today.js |
+| 围棋神经网络电脑（v2.4.5.1） | calendar-app/go-net.js（模型读取、网络计算、输入特征与征子、PUCT 搜索、归属与死子）、go-think.js（worker 线程、排队、超时、预算 `BUDGET`）、go-net/（模型文件与来源说明）；play-stones.js 的 `netMove`、`prefetchOwnership`、`deadByOwnership`；play-rooms.js 的 `ctx.fire` 与 `{wait}` |
 | 棋类对弈、双人迷宫（v2.4.5.0） | calendar-app/play-stones.js（三种棋规则与电脑）、play-maze.js（迷宫生成、实时与按座位帧）、play-rooms.js（`GAMES`、`realtime.perSeat`）；lab-service/public/games/play/stones.js、maze.js、play.js、play.css；games-host.cjs 资源列表 |
 | 合作小车 | calendar-app/play-car.js、play-car-sim.js（与 lab-service/public/games/play/car-sim.js 逐字节相同）、play-rooms.js（realtime 循环、in／say）；public/games/play/car.js |
 | 实时房间、词语默契、对战猜数字 | calendar-app/play-rooms.js（房间、socket 路由、计时、电脑、清理）、play-socket.js、play-word.js、play-digits.js；lab-service/games-host.cjs（upgrade）；public/games/play/（play.js 平台，word.js、digits.js 渲染）；设计稿 docs/GAMES_V2_4_3_0_DESIGN.md |
-| 安装、打包、回滚 | scripts/updater/；当前适配器 scripts/releases/v2.4.5.0/ |
+| 安装、打包、回滚 | scripts/updater/；当前适配器 scripts/releases/v2.4.5.1/ |
 
 Calendar 使用 Node.js、Express、SQLite；Lab 使用 Node 原生 HTTP，浏览器运行 Python/WASM。生产运行代码须保持 Node 20 兼容。浏览器依赖已本地打包，无需让生产服务器在线安装依赖。
 
@@ -146,9 +149,9 @@ Calendar 使用 Node.js、Express、SQLite；Lab 使用 Node 原生 HTTP，浏�
 
 ## 已有更新机制
 
-统一入口为 `scripts/updater/manage.py`。v2.4.5.0-r1 的清单和 release-config 统一核对 v2.4.4.4，以已合并 main `9e82c55` 为审阅源码基线（树与 v2.4.4.4 发布提交 `8011caa` 相同，不需要安装树补丁）；能力覆盖对应有／无 TOTP 两种历史组合（无 TOTP 组合的 `server.cjs` 与主线同样加入专注记录的代理规则和 `/focus` 跳转），基础适配器为 v2.4.4.4。共享更新器未修改。
+统一入口为 `scripts/updater/manage.py`。v2.4.5.1-r1 的清单和 release-config 统一核对 v2.4.5.0，以已合并 main `209636b` 为审阅源码基线（树与 v2.4.5.0 发布提交 `c291dd7` 相同，不需要安装树补丁）；能力覆盖对应有／无 TOTP 两种历史组合（两者的 `app.js`、`server.cjs` 都只改版本号），基础适配器为 v2.4.5.0。共享更新器未修改。
 
-完整解压后双击 RUN-UPDATE.cmd。安装器按实际版本、源码、能力及有效 Compose 预检，并只读核对 Caddyfile 仍有 `games.garyhub.uk` 站点块（不写 Caddy）；执行离线构建、二十五组隔离检查、备份、切换、HTTPS/哈希（含新的截止日期页、专注计时页和两个游戏脚本）、游戏主机的页面与登录门／CSP／边界、房间 socket 经 Caddy 的 401／403／404 门、房间接口登录门与 Origin／令牌门、两个容器中的小车文件与骰子抢宝箱地图文件哈希一致、个人网站导航页面、本版新代码在位、全体通知核对（两条：`calendar` 与 `home`；沿用 v2.4.4.4 及更早核对）。ROLLBACK.cmd 恢复 v2.4.4.4 应用并保留当前用户记录与设置：新表和导入的事项保留，截止日期停止同步；两款新游戏的房间旧版打不开，回滚前最好先离开它们；Caddy 无需恢复。提醒 worker 不参与切换。源码导入器使用独立 worktree 和审查分支，不强推或自动合并。本机 `core.autocrlf=true`：构建须在 LF 检出的独立 worktree 中进行。
+完整解压后双击 RUN-UPDATE.cmd。安装器按实际版本、源码、能力及有效 Compose 预检，并只读核对 Caddyfile 仍有 `games.garyhub.uk` 站点块（不写 Caddy）；执行离线构建、二十六组隔离检查、备份、切换、HTTPS/哈希（含改过的专注计时页与棋类脚本）、游戏主机的页面与登录门／CSP／边界、房间 socket 经 Caddy 的 401／403／404 门、房间接口登录门与 Origin／令牌门、两个容器中的共享文件哈希一致、个人网站导航页面、本版新代码在位、Calendar 容器里的围棋网络文件 SHA-256、全体通知核对（两条：`home` 与 `tools`；沿用 v2.4.5.0 及更早核对）。ROLLBACK.cmd 恢复 v2.4.5.0 应用并保留当前用户记录与设置：围棋电脑回到原来的引擎，对局可以继续；Caddy 无需恢复。提醒 worker 不参与切换。源码导入器使用独立 worktree 和审查分支，不强推或自动合并。本机检出为 CRLF：构建须在 LF 检出的独立 worktree 中进行。
 
 Markdown ZIP 在浏览器处理，使用原生 DEFLATE 流，不新增服务器运行依赖。支持普通未加密 ZIP（stored/DEFLATE），不支持 RAR、7z、多卷或 ZIP64；图片仅接受 PNG/JPEG/GIF/WebP，外部图片及 SVG 不加载。ZIP 最多 20 MiB、500 个条目、解压合计 50 MiB、单文件 10 MiB、Markdown 4 MiB。源码编辑和包内文档草稿仅保存在本次页面中，不写回原文件。
 

@@ -212,6 +212,7 @@
       if (s.variant === 'go') return [['黑先白后，轮流把棋子下在交叉点上。一块棋周围的空点叫“气”，没有气的棋被提走。', 'Black first; place stones on the points. Empty points next to a group are its liberties; a group without liberties is captured.'],
         ['不能下没有气的子（自杀），也不能立刻提回刚被提的一子（打劫）。', 'No suicide, and a single stone just captured cannot be retaken at once (ko).'],
         ['双方连续停一手后数子：服务器先标出死子，双方都可以点一块棋改它的死活，两人都确认后按数子法计算（白贴 7.5 目），也可以“继续对局”。', 'After two passes in a row the count begins: the server suggests dead stones, either player may change them, and when both accept the area count decides (white gets 7.5); you may also go back to playing.'],
+        ['电脑对手：新手只看简单的棋形；普通和精明由开源围棋程序 KataGo 的神经网络下棋（像 AlphaGo Zero 一样靠自我对弈训练），精明每步还会往后推演几十到上百种变化，约需 2～3 秒。', 'Computer players: easy follows simple shape rules; normal and smart play with a neural network from the open-source Go program KataGo (trained by self-play, like AlphaGo Zero), and smart also reads ahead through dozens of variations each move, taking about 2–3 seconds.'],
         ...common];
       if (s.variant === 'reversi') return [['黑先。落子必须夹住对方至少一枚棋子，被夹住的棋子都翻成你的颜色。', 'Black first. A move must trap at least one disc of the other colour, and every trapped disc turns over.'],
         ['没有地方可下时自动停一手；双方都不能下时结束，棋子多的一方获胜。', 'With no move you pass automatically; when neither can move, the most discs wins.'],

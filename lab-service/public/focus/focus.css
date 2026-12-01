@@ -5,6 +5,7 @@
 html[data-gh-theme=light]{color-scheme:light;--bg1:#f1ede4;--bg2:#e6ede7;--ink:#2b3938;--muted:#6c7b78;--line:#2b39381a;--card:#ffffff8c;--focus:#4b8b82;--break:#b0803f;
   --orb1:#b7d2c7;--orb2:#d0cfe8;--orb3:#ecd0bb;--shadow:0 24px 60px #3b4a4614;--chip:#2b39380a;--chip-on:#2b393819}
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 html,body{min-height:100%}
 body.fx{margin:0;color:var(--ink);background:linear-gradient(160deg,var(--bg1),var(--bg2));background-attachment:fixed;
   font:15px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;--accent:var(--focus);transition:background .8s}
@@ -36,7 +37,7 @@ html[data-gh-theme=light] .fx-grain{opacity:.08;background-image:radial-gradient
 .fx-target span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .fx-target:hover{background:var(--chip-on)}
 .fx-caret{color:var(--muted)}
-.fx-dial{position:relative;width:min(80vw,340px);aspect-ratio:1}
+.fx-dial{position:relative;width:min(76vw,316px);aspect-ratio:1}
 .fx-dial svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
 .fx-track{fill:none;stroke:var(--line);stroke-width:3}
 .fx-ring{fill:none;stroke:var(--accent);stroke-width:3.5;stroke-linecap:round;stroke-dasharray:1000;stroke-dashoffset:0;transition:stroke-dashoffset 1s linear,stroke .8s}
@@ -63,10 +64,24 @@ body[data-running] .fx-glow{animation:fx-breathe 10s ease-in-out infinite}
 .fx-chip[aria-pressed=true],.fx-chip[aria-checked=true],.fx-chip.on{color:var(--ink);background:var(--chip-on);border-color:color-mix(in srgb,var(--accent) 55%,transparent)}
 .fx-primary{color:var(--ink);background:color-mix(in srgb,var(--accent) 25%,transparent);border-color:color-mix(in srgb,var(--accent) 50%,transparent)}
 .fx-label{margin:0 0 12px;color:var(--muted);font-size:12px;font-weight:600;letter-spacing:.24em;text-transform:uppercase}
-.fx-sound{display:flex;flex-wrap:wrap;align-items:center;gap:12px 18px;justify-content:center;padding:18px 20px;margin:0 auto 26px;max-width:860px;border:1px solid var(--line);border-radius:22px;background:var(--card);backdrop-filter:blur(10px)}
-.fx-sound .fx-label{margin:0;flex-basis:100%;text-align:center}
+/* v2.4.5.1: lengths under the dial, and the sounds beside the controls. */
+.fx-lengths{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.fx-stepper{display:inline-flex;align-items:center;gap:2px;border:1px solid var(--line);background:var(--chip);border-radius:999px;padding:3px 4px 3px 14px;color:var(--muted);font-size:13px}
+.fx-step-label{margin-right:4px;letter-spacing:.08em}
+.fx-step{width:32px;height:32px;border-radius:50%;border:0;background:transparent;color:var(--ink);font-size:18px;line-height:1;display:grid;place-items:center}
+.fx-step:hover{background:var(--chip-on)}
+.fx-stepper input{width:3em;border:0;background:transparent;color:var(--ink);text-align:center;font-size:17px;font-weight:300;font-variant-numeric:tabular-nums;padding:2px 0;-moz-appearance:textfield;appearance:textfield}
+.fx-stepper input::-webkit-inner-spin-button,.fx-stepper input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.fx-stepper input:focus-visible{outline:none;border-bottom:1px solid var(--accent)}
+.fx-unit{font-size:12px;margin-right:2px}
+.fx-sound{display:flex;flex-direction:column;align-items:center;gap:12px;padding:16px 18px;margin:4px auto 0;width:min(100%,680px);border:1px solid var(--line);border-radius:22px;background:var(--card);backdrop-filter:blur(10px)}
+.fx-sound .fx-label{margin:0;text-align:center}
+.fx-sound-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px 22px}
+.fx-sound-hint{margin:0;text-align:center}
 .fx-sounds{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
 .fx-sounds .fx-chip{display:inline-flex;gap:6px;align-items:center}
+.fx-sounds .fx-chip.live::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--accent);animation:fx-pulse 2.4s ease-in-out infinite}
+@keyframes fx-pulse{0%,100%{opacity:.35;transform:scale(.8)}50%{opacity:1;transform:scale(1.15)}}
 .fx-volume{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:12px}
 .fx-volume input{width:150px;accent-color:var(--accent)}
 .fx-switch{display:inline-flex;align-items:center;gap:8px;color:var(--muted);font-size:13px;cursor:pointer}
@@ -99,7 +114,7 @@ body[data-running] .fx-glow{animation:fx-breathe 10s ease-in-out infinite}
 .fx-exit{position:fixed;right:22px;bottom:22px;border:1px solid var(--line);background:var(--chip);border-radius:999px;padding:8px 16px;color:var(--muted);font-size:13px;opacity:0;transition:opacity .6s}
 body.fx-immersive .fx-exit{display:block}
 body.fx-immersive.fx-moved .fx-exit{opacity:1}
-body.fx-immersive .fx-top,body.fx-immersive .fx-sound,body.fx-immersive .fx-panels,body.fx-immersive .fx-quick,body.fx-immersive .fx-target{display:none}
+body.fx-immersive .fx-top,body.fx-immersive .fx-sound,body.fx-immersive .fx-panels,body.fx-immersive .fx-quick,body.fx-immersive .fx-target,body.fx-immersive .fx-lengths,body.fx-immersive #fx-extend{display:none}
 body.fx-immersive .fx-stage{min-height:100vh;min-height:100svh}
 body.fx-immersive .fx-controls{opacity:.18;transition:opacity .6s}
 body.fx-immersive.fx-moved .fx-controls,body.fx-immersive .fx-controls:focus-within{opacity:1}
@@ -124,4 +139,4 @@ body.fx-immersive:not(.fx-moved){cursor:none}
 .fx-grid label{display:grid;gap:6px;color:var(--muted);font-size:13px}
 .fx-sheet-foot{display:flex;justify-content:flex-end;gap:10px;margin-top:4px}
 @media (max-width:560px){.fx-controls{gap:18px}.fx-sound{border-radius:18px}.fx-grid{grid-template-columns:1fr}.fx-numbers strong{font-size:22px}}
-@media (prefers-reduced-motion:reduce){.fx-orb,body[data-running] .fx-glow{animation:none}.fx-ring{transition:none}}
+@media (prefers-reduced-motion:reduce){.fx-orb,body[data-running] .fx-glow,.fx-sounds .fx-chip.live::before{animation:none}.fx-ring{transition:none}}
