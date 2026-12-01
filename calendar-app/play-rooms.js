@@ -183,15 +183,19 @@ function armBot(room) {
     if (room.botPlan && room.botPlan.key === key && room.botTimer) return;
     clearTimeout(room.botTimer);
     room.botPlan = {key};
-    room.botTimer = setTimeout(() => {
+    const fire = () => {
       room.botTimer = null; room.botPlan = null;
       const lv = room.seats[seat]?.bot || (room.auto[seat] ? 'normal' : null);
       if (room.status !== 'playing' || room.paused || !lv) return;
-      const now = game.bot(room.state, seat, lv, rng, {auto: !room.seats[seat]?.bot});
+      // v2.4.5.1: ctx.fire marks the call made when the move is due; a game still working its move out (in a worker
+      // thread) answers {wait} and is asked again then, with the same plan.
+      const now = game.bot(room.state, seat, lv, rng, {auto: !room.seats[seat]?.bot, fire: true});
       if (!now) return armBot(room);
+      if (now.wait) { room.botPlan = {key}; room.botTimer = setTimeout(fire, now.wait); room.botTimer.unref?.(); return; }
       // ctx.bot: the move comes from the computer (a game may keep its stated reason).
       try { mutate(room, (g, state, ctx) => { ctx.bot = true; return g.act(state, seat, now.action, now.data, room.settings, ctx); }); } catch (error) { console.error('Computer move failed:', error.message); armBot(room); }
-    }, plan.delay * TUNING.botScale);
+    };
+    room.botTimer = setTimeout(fire, plan.delay * TUNING.botScale);
     room.botTimer.unref?.();
     return;
   }

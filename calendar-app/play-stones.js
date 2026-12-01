@@ -9,6 +9,10 @@
 // a missed move is made by the computer (in go: a pass) and three missed moves in a row lose. A player who drops out
 // pauses the room; after two minutes away the other may take the win. Computer players (easy / normal / smart) only
 // see the board, which is public anyway.
+// v2.4.5.1: in go, "normal" and "smart" play with a KataGo network (go-net.js, in a worker thread via go-think.js) —
+// normal from the network's own judgement, smart with a short search — and counting suggests dead stones from the
+// network's view of the board when it has one. If the network is busy or unavailable the older engine below plays.
+const goThink = require('./go-think');
 const VARIANTS = ['gomoku', 'go', 'reversi'];
 const GO_SIZES = [9, 13, 19], LIMITS = [0, 30, 60], BLACK = [0, 1, 2], KOMI = 7.5;
 const MISSES = 3, AWAY = 120_000, COUNT_TIME = 120_000, UNDO_LIMIT = 3, BOT_MARKS = 12;
@@ -205,7 +209,8 @@ function conclude(state, outcome, ctx) {
 }
 function startCounting(state) {
   // The suggestion is kept: a computer player holds to it when the marks are changed.
-  state.phase = 'score'; state.dead = estimateDead(state, 'normal'); state.suggested = state.dead.slice(); state.agree = [false, false]; state.botMarks = 0;
+  const own = netOwnership.get(state.size + ':' + state.board);
+  state.phase = 'score'; state.dead = own ? deadByOwnership(state, own) : estimateDead(state, 'normal'); state.suggested = state.dead.slice(); state.agree = [false, false]; state.botMarks = 0;
   state.score = goScore([...state.board], state.size, state.dead);
 }
 // Rebuilds the board from the moves (after taking moves back).
@@ -224,6 +229,10 @@ const ACTIONS = {
     if (p === -1 && state.variant !== 'go') throw fail(400, '只有围棋可以停一手');
     const outcome = place(state, p, ctx);
     if (!ctx.bot) state.streak[seat] = 0;
+    // v2.4.5.1: a computer move says which engine chose it.
+    if (ctx.bot && state.variant === 'go' && (data.ai === 'net' || data.ai === 'mc')) state.moves[state.moves.length - 1].ai = data.ai;
+    // After a first pass, the network looks at the board so a count can start from its view of the dead stones.
+    if (state.variant === 'go' && p === -1 && state.passes === 1) prefetchOwnership(state);
     conclude(state, outcome, ctx);
     if (state.phase !== 'finished') clockOn(state, config, ctx);
   },
@@ -608,6 +617,51 @@ function goMove(state, level, rng) {
   return top[best].p;
 }
 
+// ---- Go with the network (v2.4.5.1) ----------------------------------------------------------------------------------
+// What the network made of a board (ownership, +1 black / −1 white), kept for counting.
+const netOwnership = new Map();
+function rememberOwnership(size, board, own) {
+  if (!Array.isArray(own) || own.length !== size * size) return;
+  netOwnership.set(size + ':' + board, own);
+  if (netOwnership.size > 64) netOwnership.delete(netOwnership.keys().next().value);
+}
+const netPosition = state => ({size: state.size, komi: KOMI, board: state.board, moves: state.moves.filter(m => !m.auto).map(m => ({c: m.c, p: m.p}))});
+function prefetchOwnership(state) {
+  const size = state.size, board = state.board;
+  if (!goThink.available() || netOwnership.has(size + ':' + board)) return;
+  goThink.ownership(netPosition(state)).then(r => rememberOwnership(size, board, r.own)).catch(() => {});
+}
+// A group the network gives mostly to the other side is suggested as dead.
+function deadByOwnership(state, own) {
+  const n = state.size, cells = [...state.board], dead = [], seen = new Uint8Array(n * n);
+  for (let p = 0; p < n * n; p++) {
+    if (cells[p] === '.' || seen[p]) continue;
+    const g = group(cells, n, p), sign = cells[p] === 'b' ? 1 : -1;
+    for (const s of g.stones) seen[s] = 1;
+    if (g.stones.reduce((sum, s) => sum + own[s] * sign, 0) / g.stones.length < -0.3) dead.push(...g.stones);
+  }
+  return dead.sort((a, b) => a - b);
+}
+// The move is worked out in the worker as soon as it is planned; when it is due (ctx.fire) and still coming, the room
+// waits a little longer. A failed or refused job falls back to the older engine.
+const netJobs = new Map();
+function netMove(state, level, rng, ctx) {
+  const key = [state.size, state.moves.length, state.board, state.turn, state.ko, level].join('|');
+  let job = netJobs.get(key);
+  if (!job) {
+    job = {done: false, failed: false, p: null};
+    netJobs.set(key, job);
+    if (netJobs.size > 32) netJobs.delete(netJobs.keys().next().value);
+    const size = state.size, board = state.board;
+    goThink.move(netPosition(state), level).then(r => { job.p = r.p; job.done = true; rememberOwnership(size, board, r.own); }).catch(() => { job.failed = true; job.done = true; });
+  }
+  if (!ctx || !ctx.fire) return {action: 'move', data: {}, delay: level === 'smart' ? 400 : 600 + rng() * 600};
+  if (!job.done) return {wait: 150};
+  netJobs.delete(key);
+  const p = job.failed ? goMove(state, level, rng) : job.p, ai = job.failed ? 'mc' : 'net';
+  return {action: 'move', data: p === -1 ? {pass: true, ai} : {p, ai}, delay: 0};
+}
+
 // The move for the side to play (also used for a missed move).
 function choose(state, level, rng) {
   if (state.variant === 'gomoku') return gomokuMove(state, level, rng);
@@ -617,7 +671,7 @@ function choose(state, level, rng) {
 // The planned move is worked out when it is played, not when it is planned (the room asks twice); the answer is kept
 // for the position so the second question costs nothing.
 const thought = new Map();
-function bot(state, seat, level, rng) {
+function bot(state, seat, level, rng, ctx) {
   const color = state.colors[seat];
   if (state.phase === 'play' && state.undo && state.undo.by !== seat) return {action: 'undoAnswer', data: {accept: true}, delay: 900};
   if (state.phase === 'score') {
@@ -633,8 +687,9 @@ function bot(state, seat, level, rng) {
     return {action: 'accept', data: {}, delay: 1400};
   }
   if (state.phase !== 'play' || state.turn !== color || state.undo) return null;
+  if (state.variant === 'go' && level !== 'easy' && goThink.available()) return netMove(state, level, rng, ctx);
   const key = [state.variant, state.size, state.moves.length, state.board, level].join('|');
-  if (!thought.has(key)) { thought.set(key, null); if (thought.size > 64) thought.delete(thought.keys().next().value); return {action: 'move', data: {}, delay: 500 + rng() * 700}; }
+  if (!thought.has(key) && !(ctx && ctx.fire)) { thought.set(key, null); if (thought.size > 64) thought.delete(thought.keys().next().value); return {action: 'move', data: {}, delay: 500 + rng() * 700}; }
   let p = thought.get(key);
   if (p == null) { p = choose(state, level, rng); thought.set(key, p); }
   return {action: 'move', data: p === -1 ? {pass: true} : {p}, delay: 400};
@@ -648,4 +703,5 @@ function tally(previous, result) {
 
 module.exports = {id: 'stones', seats: 2, bots: LEVELS, pausedActions: ['resign', 'claim'], settings, setup, act, timeout, leave, view, bot, botKey, tally,
   // exported for tests
-  fiveAt, flips, reversiMoves, reversiSearch, reversiEval, reversiApply, _gomokuRank: gomokuRank, _vcf: vcf, goPlay, goScore, group, estimateDead, choose, place, initial, sizeOf, VARIANTS, GO_SIZES, KOMI, UNDO_LIMIT, MISSES, AWAY};
+  fiveAt, flips, reversiMoves, reversiSearch, reversiEval, reversiApply, _gomokuRank: gomokuRank, _vcf: vcf, goPlay, goScore, group, estimateDead, choose, place, initial, sizeOf, VARIANTS, GO_SIZES, KOMI, UNDO_LIMIT, MISSES, AWAY,
+  _deadByOwnership: deadByOwnership, _netOwnership: netOwnership, _netPosition: netPosition};

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><script src="/hub-prefs.js?v=2.4.5.0"></script><title>专注 · GaryHub</title><meta name="theme-color" content="#0f1b22"><script src="/i18n/i18n.js"></script><link rel="stylesheet" href="/focus/focus.css?v=2.4.5.0"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/icons/apple-touch-icon.png"><link rel="manifest" href="/manifest.webmanifest"></head>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><script src="/hub-prefs.js?v=2.4.5.1"></script><title>专注 · GaryHub</title><meta name="theme-color" content="#0f1b22"><script src="/i18n/i18n.js"></script><link rel="stylesheet" href="/focus/focus.css?v=2.4.5.1"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/icons/apple-touch-icon.png"><link rel="manifest" href="/manifest.webmanifest"></head>
 <body class="fx" data-phase="focus" data-i18n-ignore>
 <div class="fx-sky" aria-hidden="true"><i class="fx-orb a"></i><i class="fx-orb b"></i><i class="fx-orb c"></i><i class="fx-grain"></i></div>
 <header class="fx-top">
@@ -22,16 +22,24 @@
 <button type="button" class="fx-round-btn" id="fx-skip" aria-label="跳到下一段"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6.5v11l8-5.5zM16 6.5h2.2v11H16z"/></svg></button>
 </div>
 <p class="fx-note" id="fx-note" role="status" aria-live="polite"></p>
-<div class="fx-quick">
-<button type="button" class="fx-chip" id="fx-immerse">沉浸</button>
-<button type="button" class="fx-chip" id="fx-settings-open">时长</button>
+<div class="fx-lengths" id="fx-lengths">
+<div class="fx-stepper" role="group" aria-labelledby="fx-len-focus-label"><span class="fx-step-label" id="fx-len-focus-label">专注</span><button type="button" class="fx-step" id="fx-focus-less" aria-label="少 5 分钟">−</button><input type="number" id="fx-len-focus" inputmode="numeric" min="1" max="180" step="1" aria-labelledby="fx-len-focus-label"><span class="fx-unit" id="fx-unit-focus">分钟</span><button type="button" class="fx-step" id="fx-focus-more" aria-label="多 5 分钟">+</button></div>
+<div class="fx-stepper" role="group" aria-labelledby="fx-len-break-label"><span class="fx-step-label" id="fx-len-break-label">休息</span><button type="button" class="fx-step" id="fx-break-less" aria-label="少 1 分钟">−</button><input type="number" id="fx-len-break" inputmode="numeric" min="1" max="60" step="1" aria-labelledby="fx-len-break-label"><span class="fx-unit" id="fx-unit-break">分钟</span><button type="button" class="fx-step" id="fx-break-more" aria-label="多 1 分钟">+</button></div>
 </div>
-</section>
+<button type="button" class="fx-chip" id="fx-extend" hidden>+5 分钟</button>
 <section class="fx-sound" aria-labelledby="fx-sound-title">
-<h2 class="fx-label" id="fx-sound-title">背景声</h2>
-<div class="fx-sounds" id="fx-sounds" role="radiogroup"></div>
+<h2 class="fx-label" id="fx-sound-title">白噪声 · 背景声</h2>
+<div class="fx-sounds" id="fx-sounds" role="radiogroup" aria-labelledby="fx-sound-title"></div>
+<div class="fx-sound-row">
 <div class="fx-volume"><span aria-hidden="true">◦</span><input type="range" id="fx-volume" min="0" max="100" value="50" aria-label="音量"><span aria-hidden="true">●</span></div>
 <label class="fx-switch"><input type="checkbox" id="fx-break-sound"><span id="fx-break-sound-label">休息时也播放</span></label>
+</div>
+<p class="fx-muted fx-sound-hint" id="fx-sound-hint"></p>
+</section>
+<div class="fx-quick">
+<button type="button" class="fx-chip" id="fx-immerse">沉浸</button>
+<button type="button" class="fx-chip" id="fx-settings-open">更多设置</button>
+</div>
 </section>
 <section class="fx-panels">
 <article class="fx-card" aria-labelledby="fx-stats-title">
@@ -55,12 +63,12 @@
 </dialog>
 <dialog class="fx-sheet" id="fx-settings" aria-labelledby="fx-settings-title">
 <form method="dialog" class="fx-sheet-body" id="fx-settings-form">
-<div class="fx-sheet-head"><h2 id="fx-settings-title">时长</h2><button class="fx-icon" value="cancel" aria-label="关闭">×</button></div>
+<div class="fx-sheet-head"><h2 id="fx-settings-title">更多设置</h2><button class="fx-icon" value="cancel" aria-label="关闭">×</button></div>
 <div class="fx-presets" id="fx-presets"></div>
 <div class="fx-grid">
-<label><span id="fx-l-focus">专注（分钟）</span><input type="number" id="fx-s-focus" min="5" max="120" step="1"></label>
-<label><span id="fx-l-short">短休息</span><input type="number" id="fx-s-short" min="1" max="30" step="1"></label>
-<label><span id="fx-l-long">长休息</span><input type="number" id="fx-s-long" min="5" max="60" step="1"></label>
+<label><span id="fx-l-focus">专注（分钟）</span><input type="number" id="fx-s-focus" min="1" max="180" step="1"></label>
+<label><span id="fx-l-short">短休息</span><input type="number" id="fx-s-short" min="1" max="60" step="1"></label>
+<label><span id="fx-l-long">长休息</span><input type="number" id="fx-s-long" min="1" max="90" step="1"></label>
 <label><span id="fx-l-every">每几轮长休息</span><input type="number" id="fx-s-every" min="2" max="8" step="1"></label>
 </div>
 <label class="fx-switch"><input type="checkbox" id="fx-s-autobreak"><span id="fx-l-autobreak">专注结束后自动开始休息</span></label>
@@ -69,6 +77,6 @@
 <div class="fx-sheet-foot"><button class="fx-chip" value="cancel" id="fx-settings-cancel">取消</button><button class="fx-chip fx-primary" value="ok" id="fx-settings-save">保存</button></div>
 </form>
 </dialog>
-<script src="/focus/sound.js?v=2.4.5.0"></script>
-<script src="/focus/focus.js?v=2.4.5.0"></script>
+<script src="/focus/sound.js?v=2.4.5.1"></script>
+<script src="/focus/focus.js?v=2.4.5.1"></script>
 </body></html>

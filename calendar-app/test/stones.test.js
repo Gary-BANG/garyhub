@@ -1,6 +1,7 @@
 'use strict';
 // v2.4.5.0: 棋类对弈 — gomoku, go and reversi rules, take-backs, counting, missed moves and the computer players.
 const test = require('node:test'), assert = require('node:assert/strict');
+process.env.GARYHUB_GO_TIME_SCALE = '0.1';
 const S = require('../play-stones');
 
 function room(input) {
@@ -153,16 +154,20 @@ test('resign, leave and the claim after two minutes away', () => {
   assert.deepEqual([r.finished.winner, r.finished.reason], [1, 'left']);
 });
 
-test('computer players: asked twice, they answer on the second ask with a legal move', () => {
+// v2.4.5.1: the move is asked for again when it is due (ctx.fire); the go network may answer {wait} until its worker
+// thread is done.
+test('computer players: the first ask plans, the ask when due answers with a legal move', async () => {
   for (const variant of ['gomoku', 'go', 'reversi']) {
     for (const level of ['easy', 'normal', 'smart']) {
       const r = room({variant, size: 9, black: 1, limit: 0});
       assert.equal(S.bot(r.state, 0, level, Math.random), null, 'not its turn: seat 0 plays white');
       const first = S.bot(r.state, 1, level, Math.random);
       assert.deepEqual([first.action, first.data], ['move', {}], 'the first ask only plans');
-      const plan = S.bot(r.state, 1, level, Math.random);
+      let plan = S.bot(r.state, 1, level, Math.random, {fire: true});
+      for (let i = 0; plan.wait && i < 200; i++) { await new Promise(done => setTimeout(done, plan.wait)); plan = S.bot(r.state, 1, level, Math.random, {fire: true}); }
       r.act(1, plan.action, plan.data, {bot: true});
       assert.equal(r.state.moves.length >= 1, true, variant + ' ' + level);
+      if (variant === 'go' && level !== 'easy') assert.equal(r.state.moves.at(-1).ai, 'net', 'go ' + level + ' plays with the network');
     }
   }
 });
