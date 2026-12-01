@@ -480,3 +480,73 @@
 .tr-offer-item .icon{font-size:1.2rem}
 .tr-offer-count{font-weight:700;color:var(--mint)}.tr-offer-count.short{color:var(--danger)}
 @media (max-width:560px){.tr-offer{left:0;right:0;top:2%;max-height:none;overflow:visible;padding:10px}}
+/* v2.4.5.0: 棋类对弈 — one board for gomoku, go and reversi. */
+.st-players{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.st-player{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;align-items:center;border:1px solid var(--line);border-radius:14px;padding:8px 12px;background:var(--card);transition:border-color .3s,box-shadow .3s}
+.st-player small{grid-column:2;color:var(--muted)}
+.st-player.turn{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold)}
+.st-player.me .st-name{font-weight:700}
+.st-dot{grid-row:span 2;width:22px;height:22px;border-radius:50%;box-shadow:inset 0 -2px 4px rgba(0,0,0,.35)}
+.st-dot.b{background:radial-gradient(circle at 35% 30%,#555,#0b0b0b 70%)}
+.st-dot.w{background:radial-gradient(circle at 35% 30%,#fff,#d8d4cc 75%)}
+.st-wrap{display:flex;justify-content:center;margin:6px 0 10px}
+.st-board{width:min(100%,600px);height:auto;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.st-wood{fill:#dcb36a}
+.st-reversi .st-wood{fill:#2f7d5b}
+:root[data-gh-theme="light"] .st-wood{fill:#e6c27c}
+:root[data-gh-theme="light"] .st-reversi .st-wood{fill:#3a8f69}
+.st-line{stroke:#5b3d12;stroke-width:1.2;opacity:.85}
+.st-reversi .st-line{stroke:#174a33;stroke-width:1.6;opacity:1}
+.st-star{fill:#5b3d12}
+.st-reversi .st-star{fill:#174a33}
+.st-coord{font:600 10px var(--font);fill:#6b4a1c;text-anchor:middle}
+.st-stone .st-disc{stroke:rgba(0,0,0,.35);stroke-width:.8}
+.st-stone.b .st-disc{fill:#151515}
+.st-stone.w .st-disc{fill:#f6f3ec}
+.st-stone.placed .st-disc{animation:st-drop .28s ease-out}
+.st-stone.flip .st-disc{animation:st-flip .45s ease-in-out;transform-box:fill-box;transform-origin:center}
+.st-stone.dead{opacity:.45}
+.st-stone.win .st-disc{stroke:var(--gold);stroke-width:3}
+.st-last{fill:#e5484d}
+.st-x{stroke:#e5484d;stroke-width:2.4;stroke-linecap:round}
+.st-terr.b{fill:#111;opacity:.55}
+.st-terr.w{fill:#fff;opacity:.75}
+.st-hint{fill:rgba(255,255,255,.35)}
+.st-ghost{opacity:.4;pointer-events:none}
+.st-ghost.b{fill:#151515}.st-ghost.w{fill:#f6f3ec}
+.st-ghost.held{opacity:.65;stroke:var(--gold);stroke-width:2}
+.st-hit{fill:transparent}
+.st-hit.on{cursor:pointer}
+.st-actions{justify-content:center}
+.st-score{text-align:center;font-weight:700;color:var(--gold);margin:4px 0 8px}
+.st-tip{text-align:center}
+@keyframes st-drop{from{opacity:0;transform:scale(1.25)}to{opacity:1;transform:none}}
+@keyframes st-flip{0%{transform:scaleX(1)}50%{transform:scaleX(.08)}100%{transform:scaleX(1)}}
+.st-stone.placed .st-disc{transform-box:fill-box;transform-origin:center}
+/* v2.4.5.0: 双人迷宫 — the guide's whole maze, the runner's view around them, pad, calls and messages. */
+.mz-hud{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:flex-end}
+.mz-hearts{color:var(--danger);font-size:1.15rem;letter-spacing:2px}
+.mz-time{font:700 1.1rem var(--font);font-variant-numeric:tabular-nums}
+.mz-wrap{display:grid;grid-template-columns:minmax(340px,1fr) minmax(220px,280px);gap:16px;align-items:start}
+.mz-canvas{position:relative;display:flex;justify-content:center}
+.mz-board{display:block;border-radius:16px;background:var(--card);box-shadow:var(--shadow);max-width:100%}
+.mz-count{position:absolute;inset:0;display:grid;place-items:center;font:800 4rem var(--font);color:var(--gold);text-shadow:0 4px 20px rgba(0,0,0,.4);pointer-events:none}
+.mz-bubbles{position:absolute;left:10px;right:10px;top:10px;display:flex;flex-direction:column;align-items:flex-start;gap:6px;pointer-events:none}
+.mz-bubble{background:var(--violet-deep);color:#fff;border-radius:14px 14px 14px 4px;padding:6px 12px;font-weight:700;box-shadow:var(--shadow);animation:mz-pop .25s ease-out}
+.mz-bubble.mine{align-self:flex-end;background:var(--card-strong);color:var(--ink);border-radius:14px 14px 4px 14px}
+@keyframes mz-pop{from{transform:scale(.8);opacity:0}to{transform:none;opacity:1}}
+.mz-side{display:grid;gap:12px}
+.mz-pad{display:grid;grid-template-columns:repeat(3,58px);grid-template-rows:repeat(2,52px);gap:8px;justify-content:center;grid-template-areas:". u ." "l d r"}
+.mz-key{border:1px solid var(--line-strong);border-radius:14px;background:var(--card-strong);color:var(--ink);font-size:1.2rem;touch-action:none;user-select:none;-webkit-user-select:none}
+.mz-key:active{background:var(--violet-deep);color:#fff}
+.mz-key.u{grid-area:u}.mz-key.l{grid-area:l}.mz-key.r{grid-area:r}.mz-key.d{grid-area:d}
+.mz-chat{display:grid;gap:8px}
+.mz-calls{display:flex;flex-wrap:wrap;gap:6px}
+.mz-log{list-style:none;margin:0;padding:8px 10px;border:1px solid var(--line);border-radius:12px;background:var(--card);max-height:180px;overflow:auto;display:grid;gap:4px;font-size:.92rem}
+.mz-log:empty{display:none}
+.mz-log li.me{color:var(--muted)}
+.mz-say{display:flex;gap:6px}
+.mz-say .input{flex:1;min-width:0}
+@media (max-width:980px){.mz-wrap{grid-template-columns:1fr}}
+@media (max-width:760px){.mz-pad{grid-template-columns:repeat(3,70px);grid-template-rows:repeat(2,62px)}}
+@media (prefers-reduced-motion:reduce){.st-stone.placed .st-disc,.st-stone.flip .st-disc,.mz-bubble{animation:none}}

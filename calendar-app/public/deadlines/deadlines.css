@@ -1,0 +1,50 @@
+/* Course deadlines (v2.4.5.0) on top of calendar-ui.css. */
+.dl-page{max-width:1100px}
+.dl-overview{display:flex;flex-direction:column;align-items:flex-end;gap:2px}
+.dl-overview strong{font-size:34px;line-height:1;color:var(--accent)}
+.dl-overview span{font-size:12px;color:var(--muted)}
+#dl-status{margin:8px 0 14px}
+#dl-status:not(.error){color:var(--success)}
+.dl-add{margin-bottom:28px}
+.dl-add h2,.dl-section-title{font-size:20px;margin-bottom:14px}
+.dl-how{margin:0 0 16px;border:1px dashed var(--line);border-radius:12px;padding:10px 14px;background:var(--soft)}
+.dl-how summary{cursor:pointer;font-weight:600;font-size:14px}
+.dl-how ol{margin:10px 0 2px;padding-left:20px;font-size:13px;color:var(--muted)}
+.dl-how li{margin:4px 0}
+.dl-filter{border:0;padding:0;margin:0 0 18px;display:flex;flex-wrap:wrap;gap:6px 20px}
+.dl-filter legend{font-size:13px;font-weight:600;margin-bottom:7px;padding:0}
+.dl-filter label{display:flex;align-items:center;gap:6px;font-weight:500;margin:0}
+.dl-filter input,.dl-remind input[type=checkbox],.dl-check input{width:auto;padding:0;margin:0;flex:none}
+.dl-remind>label{display:flex;align-items:center;gap:6px}
+.dl-times{display:flex;gap:8px}
+.dl-times select{flex:1.2}
+.dl-times input{flex:1}
+.dl-times [hidden]{display:none}
+#dl-form-message:not(.error){color:var(--success)}
+.dl-preview{margin-top:14px;border-top:1px solid var(--line);padding-top:14px}
+.dl-preview-head{font-weight:600;margin-bottom:2px}
+.dl-events{list-style:none;margin:10px 0 0;padding:0;max-height:340px;overflow:auto;border:1px solid var(--line);border-radius:12px}
+.dl-events li,.dl-upcoming li{display:grid;grid-template-columns:minmax(92px,auto) 1fr;gap:4px 12px;padding:8px 12px;border-bottom:1px solid var(--line);font-size:13px}
+.dl-events li:last-child,.dl-upcoming li:last-child{border-bottom:0}
+.dl-events small{grid-column:2;color:var(--muted);font-size:11px}
+.dl-date{color:var(--accent);font-variant-numeric:tabular-nums;white-space:nowrap}
+.dl-name{overflow-wrap:anywhere}
+.dl-privacy{margin:14px 0 0}
+#dl-feeds{display:grid;gap:16px}
+.dl-feed-head{display:flex;justify-content:space-between;gap:14px;align-items:flex-start}
+.dl-feed h3{margin:0 0 2px}
+.dl-source{margin:0;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;overflow-wrap:anywhere}
+.dl-badge{flex:none;font-size:12px;font-weight:600;padding:4px 10px;border-radius:999px;background:var(--soft);color:var(--accent)}
+.dl-state{margin:8px 0 10px}
+.dl-state.error{color:var(--danger)}
+.dl-upcoming{margin-bottom:12px}
+.dl-upcoming ul{list-style:none;margin:6px 0 0;padding:0;border:1px solid var(--line);border-radius:12px}
+.dl-upcoming li.done .dl-name{text-decoration:line-through;color:var(--muted)}
+.dl-feed .message:not(.error){color:var(--success)}
+.dl-edit{margin-top:14px;border-top:1px solid var(--line);padding-top:14px}
+.dl-edit .field>span{display:block;font-size:13px;font-weight:600;margin-bottom:7px}
+#dl-remove-dialog{border:1px solid var(--line);border-radius:16px;background:var(--solid);color:var(--ink);max-width:440px;width:calc(100% - 32px);padding:22px}
+#dl-remove-dialog::backdrop{background:#0a141c80}
+.dl-check{display:flex;gap:8px;align-items:center;font-weight:500;margin:12px 0 18px}
+.primary.danger{background:var(--danger);color:#fff;border-color:var(--danger)}
+@media (max-width:640px){.inline-fields{grid-template-columns:1fr}.dl-feed-head{flex-direction:column}.dl-events li,.dl-upcoming li{grid-template-columns:1fr}.dl-events small{grid-column:1}}

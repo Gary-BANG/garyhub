@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title data-en="Live rooms · Gary Hub Games">实时房间 · Gary Hub 游戏厅</title>
-<meta name="description" content="Live game rooms on GaryHub: Word Sync, Number Duel, Co-op Car, Treasure Dash and Tycoon, played together at the same time.">
+<meta name="description" content="Live game rooms on GaryHub: Word Sync, Number Duel, Co-op Car, Treasure Dash, Tycoon, Classic Boards and Maze Duo, played together at the same time.">
 <meta name="theme-color" content="#0a0720">
-<script src="/hub-prefs.js?v=2.4.4.4"></script>
-<link rel="stylesheet" href="/games.css?v=2.4.4.4">
-<link rel="stylesheet" href="/play/play.css?v=2.4.4.4">
+<script src="/hub-prefs.js?v=2.4.5.0"></script>
+<link rel="stylesheet" href="/games.css?v=2.4.5.0">
+<link rel="stylesheet" href="/play/play.css?v=2.4.5.0">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 </head>
 <body>
@@ -43,6 +43,8 @@
 <label class="pick"><input type="radio" name="game" value="car"><span><strong data-en="Co-op Car">合作小车</strong><small data-en="One steers, one drives the pedals">一人方向，一人油门</small></span></label>
 <label class="pick"><input type="radio" name="game" value="treasure"><span><strong data-en="Treasure Dash">骰子抢宝箱</strong><small data-en="2–4 players, quick and rough">2–4 人，快节奏抢宝</small></span></label>
 <label class="pick"><input type="radio" name="game" value="monopoly"><span><strong data-en="Tycoon">大富翁</strong><small data-en="2–5 players, computers fill seats">2–5 人，电脑可补位</small></span></label>
+<label class="pick"><input type="radio" name="game" value="stones"><span><strong data-en="Classic Boards">棋类对弈</strong><small data-en="Gomoku, go or reversi">五子棋 · 围棋 · 黑白棋</small></span></label>
+<label class="pick"><input type="radio" name="game" value="maze"><span><strong data-en="Maze Duo">双人迷宫</strong><small data-en="One sees the map, one walks">一人看地图，一人走</small></span></label>
 </div>
 <div class="settings" id="wordSettings">
 <label class="field"><span data-en="Time per round">每轮限时</span>
@@ -91,6 +93,26 @@
 <label class="field"><span data-en="Trading">玩家交易</span>
 <select class="select" name="mtrade"><option value="1" selected data-en="On">开启</option><option value="0" data-en="Off">关闭</option></select></label>
 <p class="hint" data-en="Two friends can play with computers in the other seats (beginner, regular or sharp). Classic games usually take 40–70 rounds.">只有两三个人时，其他座位加电脑对手（新手、普通、精明）。经典模式通常要 40–70 回合。</p>
+</div>
+<div class="settings" id="stonesSettings" hidden>
+<label class="field"><span data-en="Game">棋类</span>
+<select class="select" name="svariant"><option value="gomoku" selected data-en="Gomoku">五子棋</option><option value="go" data-en="Go">围棋</option><option value="reversi" data-en="Reversi">黑白棋</option></select></label>
+<label class="field" id="sSizeField" hidden><span data-en="Go board">围棋棋盘</span>
+<select class="select" name="ssize"><option value="9" selected data-en="9×9">9 路</option><option value="13" data-en="13×13">13 路</option><option value="19" data-en="19×19">19 路</option></select></label>
+<label class="field"><span data-en="Time per move">每步限时</span>
+<select class="select" name="slimit"><option value="30" selected data-en="30 s">30 秒</option><option value="60" data-en="60 s">60 秒</option><option value="0" data-en="No limit">不限时</option></select></label>
+<label class="field"><span data-en="Black (moves first)">谁执黑（先下）</span>
+<select class="select" name="sblack"><option value="2" selected data-en="Random">随机</option><option value="0" data-en="Me (the host)">我（房主）</option><option value="1" data-en="The other player">另一位</option></select></label>
+<p class="hint" data-en="Play a friend, or add a computer player in the room (beginner, regular, sharp). The game can still be changed in the room before starting.">可以和朋友下，也可以进房间后添加电脑对手（新手、普通、精明）。开始前在房间里还能换棋类。</p>
+</div>
+<div class="settings" id="mazeSettings" hidden>
+<label class="field"><span data-en="Level">关卡</span>
+<select class="select" name="zlevel"><option value="1" selected data-en="1 · Small maze">1 · 小迷宫</option><option value="2" data-en="2 · Key and a shadow">2 · 钥匙与影子</option><option value="3" data-en="3 · Big maze, three shadows">3 · 大迷宫与三个影子</option></select></label>
+<label class="field"><span data-en="Who guides">谁来导航</span>
+<select class="select" name="zguide"><option value="0" selected data-en="Me (the host)">我（房主）</option><option value="1" data-en="The other player">另一位</option></select></label>
+<label class="field"><span data-en="Runner sight">探路者视野</span>
+<select class="select" name="zvision"><option value="2" selected data-en="Standard (5×5)">标准（5×5）</option><option value="3" data-en="Easy (7×7)">宽松（7×7）</option></select></label>
+<p class="hint" data-en="The guide sees the whole maze but cannot move; the runner moves but only sees a few cells around. Talk with quick calls and messages. Every run is a new maze.">导航员看得到整张迷宫但不能动，探路者能走却只看得到身边几格，靠快捷提示和聊天配合。每次都是新迷宫。</p>
 </div>
 <button class="btn btn-gold" type="submit" data-en="Create room">创建房间</button>
 <p class="error" id="createError" role="alert"></p>
@@ -150,15 +172,17 @@
 <div class="actions"><a class="btn btn-gold" href="/play/" data-en="Live rooms">实时房间</a><button class="btn btn-ghost" id="retry" type="button" hidden data-en="Continue here">在这里继续</button></div>
 </section>
 </main>
-<script src="/games.js?v=2.4.4.4" defer></script>
-<script src="/play/play.js?v=2.4.4.4" defer></script>
-<script src="/play/word.js?v=2.4.4.4" defer></script>
-<script src="/play/digits.js?v=2.4.4.4" defer></script>
-<script src="/play/car-sim.js?v=2.4.4.4" defer></script>
-<script src="/play/car.js?v=2.4.4.4" defer></script>
-<script src="/play/board.js?v=2.4.4.4" defer></script>
-<script src="/play/treasure-maps.js?v=2.4.4.4" defer></script>
-<script src="/play/treasure.js?v=2.4.4.4" defer></script>
-<script src="/play/monopoly.js?v=2.4.4.4" defer></script>
+<script src="/games.js?v=2.4.5.0" defer></script>
+<script src="/play/play.js?v=2.4.5.0" defer></script>
+<script src="/play/word.js?v=2.4.5.0" defer></script>
+<script src="/play/digits.js?v=2.4.5.0" defer></script>
+<script src="/play/car-sim.js?v=2.4.5.0" defer></script>
+<script src="/play/car.js?v=2.4.5.0" defer></script>
+<script src="/play/board.js?v=2.4.5.0" defer></script>
+<script src="/play/treasure-maps.js?v=2.4.5.0" defer></script>
+<script src="/play/treasure.js?v=2.4.5.0" defer></script>
+<script src="/play/monopoly.js?v=2.4.5.0" defer></script>
+<script src="/play/stones.js?v=2.4.5.0" defer></script>
+<script src="/play/maze.js?v=2.4.5.0" defer></script>
 </body>
 </html>

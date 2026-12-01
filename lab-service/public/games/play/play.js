@@ -6,7 +6,8 @@
   'use strict';
   const G = window.Games, {$, t, el} = G;
   const games = {};
-  const NAMES = {word: ['词语默契', 'Word Sync'], digits: ['对战猜数字', 'Number Duel'], car: ['合作小车', 'Co-op Car'], treasure: ['骰子抢宝箱', 'Treasure Dash'], monopoly: ['大富翁', 'Tycoon']};
+  const NAMES = {word: ['词语默契', 'Word Sync'], digits: ['对战猜数字', 'Number Duel'], car: ['合作小车', 'Co-op Car'], treasure: ['骰子抢宝箱', 'Treasure Dash'], monopoly: ['大富翁', 'Tycoon'],
+    stones: ['棋类对弈', 'Classic Boards'], maze: ['双人迷宫', 'Maze Duo']};
   const BOTS = {easy: ['新手', 'Beginner'], normal: ['普通', 'Regular'], smart: ['精明', 'Sharp']};
   const gameName = id => NAMES[id] ? t(NAMES[id][0], NAMES[id][1]) : id;
   const botName = level => BOTS[level] ? t('电脑·' + BOTS[level][0], 'Computer · ' + BOTS[level][1]) : t('电脑', 'Computer');
@@ -351,7 +352,7 @@
 
   // ---- Start page ---------------------------------------------------------------------------------------------------
   const STATUS = {lobby: ['等人中', 'Waiting'], playing: ['进行中', 'Playing'], finished: ['已结束', 'Finished']};
-  const SETTINGS = {word: 'wordSettings', digits: 'digitsSettings', car: 'carSettings', treasure: 'treasureSettings', monopoly: 'monopolySettings'};
+  const SETTINGS = {word: 'wordSettings', digits: 'digitsSettings', car: 'carSettings', treasure: 'treasureSettings', monopoly: 'monopolySettings', stones: 'stonesSettings', maze: 'mazeSettings'};
   let listing = null;
   function roomsList() {
     const box = $('myRooms');
@@ -380,6 +381,10 @@
     // v2.4.3.3: 大富翁 asks for rounds or minutes depending on how the game is won.
     const mode = () => { const m = form.elements.mmode?.value; if (!m) return; $('mRoundsField').hidden = m !== 'rounds'; $('mMinutesField').hidden = m !== 'time'; };
     form.elements.mmode?.addEventListener('change', mode); mode();
+    // v2.4.5.0: the go board size only matters for go; ?variant= opens the board games on one of the three.
+    const variant = () => { const v = form.elements.svariant?.value; if (v && $('sSizeField')) $('sSizeField').hidden = v !== 'go'; };
+    if (['gomoku', 'go', 'reversi'].includes(params.get('variant')) && form.elements.svariant) form.elements.svariant.value = params.get('variant');
+    form.elements.svariant?.addEventListener('change', variant); variant();
     form.addEventListener('submit', async event => {
       event.preventDefault();
       const game = form.elements.game.value, button = form.querySelector('button[type=submit]');
@@ -389,6 +394,9 @@
         : game === 'treasure' ? {players: Number(form.elements.tplayers.value), map: form.elements.tmap?.value || 'starter', limit: Number(form.elements.tlimit.value)}
         : game === 'monopoly' ? {players: Number(form.elements.mplayers.value), mode: form.elements.mmode.value, rounds: Number(form.elements.mrounds.value), minutes: Number(form.elements.mminutes.value),
           limit: Number(form.elements.mlimit.value), auction: Number(form.elements.mauction.value), trade: Number(form.elements.mtrade.value)}
+        // v2.4.5.0: 棋类对弈 and 双人迷宫.
+        : game === 'stones' ? {variant: form.elements.svariant.value, size: Number(form.elements.ssize.value), limit: Number(form.elements.slimit.value), black: Number(form.elements.sblack.value)}
+        : game === 'maze' ? {level: Number(form.elements.zlevel.value), guide: Number(form.elements.zguide.value), vision: Number(form.elements.zvision.value)}
         : {level: Number(form.elements.level.value), steer: Number(form.elements.steer.value), easy: Number(form.elements.easy.value)};
       button.disabled = true; $('createError').textContent = '';
       try { const room = await G.api.post('/api/hub/play', {game, settings}); location.href = '/play/?room=' + room.code; }

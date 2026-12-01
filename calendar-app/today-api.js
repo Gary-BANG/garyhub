@@ -5,6 +5,7 @@ const {VISIBLE_SQL} = require('./notification-policy');
 const {localParts} = require('./reminder-utils');
 const {rateLimit} = require('./rate-limit');
 const {createFx, convert} = require('./fx-rates');
+const focus = require('./focus-api');
 
 const BASE = () => (process.env.APP_BASE_URL || 'https://calendar.garyhub.uk').replace(/\/+$/, '');
 const route = fn => (req, res, next) => Promise.resolve(fn(req, res)).catch(next);
@@ -65,6 +66,8 @@ async function today(db, userId, now = new Date(), {rates = () => ({available: f
       openPoints: Array.isArray(todo.points) ? todo.points.filter(p => p && p.done === false).length : 0}))},
     unread: unread.n,
     budget: await budget(db, userId, date, rates),
+    // v2.4.5.0: focus time today and this week (the homepage shows it on the study card).
+    focus: await focus.brief(db, userId, date),
     links: {calendar: BASE() + '/', todos: BASE() + '/todos/'}
   };
 }

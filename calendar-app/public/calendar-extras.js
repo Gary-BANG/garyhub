@@ -76,6 +76,8 @@ async function start(){
  if(new URLSearchParams(location.search).get('panel')==='account'&&typeof openPanel==='function'){openPanel('accountPanel');setTimeout(()=>document.getElementById('accountPanel')?.scrollIntoView({block:'start'}),50);}
  await pushStatus();renderFeed();renderPush();
 }
-document.addEventListener('garyhub:language',()=>{renderFeed();renderPush();});
-renderFeed();renderPush();start();
+// v2.4.5.0: the link to course deadlines beside "new task" follows the page language.
+const deadlineLink=()=>{const a=document.querySelector('.deadline-link');if(a)a.textContent=lang()==='en'?'⇣ Course deadlines':'⇣ 导入课程截止日期';};
+document.addEventListener('garyhub:language',()=>{renderFeed();renderPush();deadlineLink();});
+renderFeed();renderPush();deadlineLink();start();
 })();

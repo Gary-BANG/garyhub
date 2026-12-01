@@ -57,3 +57,19 @@ test('today adds the lecture being read; search adds matching lectures of the sa
     assert.deepEqual(await h.call('/api/hub/search?q='), {status: 400, body: {message: 'bad'}});
   } finally { fs.rmSync(h.DATA, {recursive: true, force: true}); }
 });
+
+test('v2.4.5.0: the focus summary adds the account’s own Study Hub courses (id and name only)', async () => {
+  const h = harness();
+  try {
+    fs.writeFileSync(path.join(h.DATA, 'academic', 'user-1.json'), JSON.stringify({revision: 1, state: {courses: [{id: 7, name: ' ECE 470 ', lectures: [{title: 'x', body: 'long notes'}]}, {id: 'c2', name: ''}, {name: 'no id'}]}}));
+    h.set('/api/hub/focus', 200, {accountId: 1, today: {seconds: 0}, week: {seconds: 0, targets: []}});
+    const r = await h.call('/api/hub/focus');
+    assert.deepEqual([r.status, r.body.courses], [200, [{id: '7', name: 'ECE 470'}]]);
+    assert.equal(JSON.stringify(r.body).includes('long notes'), false, 'no lecture content');
+    h.set('/api/hub/focus', 200, {accountId: 2});
+    assert.equal((await h.call('/api/hub/focus')).status, 409, 'another account’s answer');
+    assert.equal((await h.call('/api/hub/focus', 'POST')).status, 405, 'saving goes through the plain proxy');
+    h.as(0);
+    assert.equal((await h.call('/api/hub/focus')).status, 401);
+  } finally { fs.rmSync(h.DATA, {recursive: true, force: true}); }
+});

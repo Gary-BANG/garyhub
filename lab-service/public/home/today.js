@@ -17,14 +17,16 @@
       openCalendar: '打开日历', openTodos: '查看待办', openStudy: '进入学习中心', openNotices: '查看通知', points: n => n + ' 个子项未完成',
       failed: '今日内容暂时无法加载。', until: date => '至 ' + date,
       budget: '本月预算', noBudget: '还没有设置“全部消费”的月度预算', openLedger: '打开记账', spent: (used, total) => '已用 ' + used + ' / ' + total,
-      left: value => '剩余 ' + value, over: value => '超出 ' + value, noRates: '汇率暂不可用，暂时无法合计', customize: '自定义', noCards: '今日卡片都已隐藏。'},
+      left: value => '剩余 ' + value, over: value => '超出 ' + value, noRates: '汇率暂不可用，暂时无法合计', customize: '自定义', noCards: '今日卡片都已隐藏。',
+      focusWeek: m => '本周专注 ' + (m >= 60 ? Math.floor(m / 60) + ' 小时 ' : '') + (m % 60) + ' 分', focusToday: m => '今天 ' + m + ' 分钟'},
     en: {title: 'Today', hello: name => 'Hello, ' + name, schedule: 'Schedule', todos: 'To-dos', study: 'Reading', notices: 'Unread notices',
       none: 'Nothing scheduled today', overdue: n => n + ' overdue', more: n => n + ' more', allDone: 'No open to-dos', noStudy: 'No lecture in progress',
       progress: (done, total) => done + ' of ' + total + ' studied', noNotice: 'No unread notices', unread: n => n + ' unread',
       openCalendar: 'Open calendar', openTodos: 'View to-dos', openStudy: 'Open Study Hub', openNotices: 'View notices', points: n => n + ' open points',
       failed: "Today's summary cannot be loaded right now.", until: date => 'until ' + date,
       budget: 'Budget this month', noBudget: 'No monthly budget for all spending yet', openLedger: 'Open ledger', spent: (used, total) => used + ' of ' + total + ' spent',
-      left: value => value + ' left', over: value => value + ' over', noRates: 'Exchange rates unavailable; no total yet', customize: 'Customize', noCards: 'All of today’s cards are hidden.'}
+      left: value => value + ' left', over: value => value + ' over', noRates: 'Exchange rates unavailable; no total yet', customize: 'Customize', noCards: 'All of today’s cards are hidden.',
+      focusWeek: m => 'Focus this week: ' + (m >= 60 ? Math.floor(m / 60) + ' h ' : '') + (m % 60) + ' min', focusToday: m => m + ' min today'}
   };
   const lang = () => window.GaryHubI18n?.language === 'en' ? 'en' : 'zh';
   const el = (tag, cls, text) => { const node = document.createElement(tag); if (cls) node.className = cls; if (text != null && text !== '') node.textContent = text; return node; };
@@ -62,7 +64,10 @@
       },
       study: () => {
         const study = data.study || {total: 0, done: 0, doing: 0, current: null};
-        return card('study', t.study, study.doing || null, study.current ? [{text: study.current.title, note: study.current.course}] : [],
+        // v2.4.5.0: focus timer time this week and today, under the lecture being read.
+        const lines = study.current ? [{text: study.current.title, note: study.current.course}] : [];
+        if (data.focus && data.focus.week) lines.push({text: t.focusWeek(Math.round(data.focus.week / 60)), note: t.focusToday(Math.round(data.focus.today / 60))});
+        return card('study', t.study, study.doing || null, lines,
           t.noStudy, {label: study.total ? t.progress(study.done, study.total) + ' · ' + t.openStudy : t.openStudy, href: 'https://tools.garyhub.uk/study/'});
       },
       notices: () => card('notices', t.notices, data.unread, data.unread ? [{text: t.unread(data.unread)}] : [], t.noNotice,

@@ -24,8 +24,11 @@ const ws = require('./play-socket');
 const {rateLimit} = require('./rate-limit');
 const {channels, quiet} = require('./notify-channels');
 
-const GAMES = {word: require('./play-word'), digits: require('./play-digits'), car: require('./play-car'), treasure: require('./play-treasure'), monopoly: require('./play-monopoly')};
-const NAMES = {word: '词语默契', digits: '对战猜数字', car: '合作小车', treasure: '骰子抢宝箱', monopoly: '大富翁'};
+// v2.4.5.0 adds 棋类对弈 (play-stones.js: gomoku, go, reversi) and 双人迷宫 (play-maze.js), whose realtime frames differ
+// per seat (realtime.perSeat): the runner only receives what they can see.
+const GAMES = {word: require('./play-word'), digits: require('./play-digits'), car: require('./play-car'), treasure: require('./play-treasure'), monopoly: require('./play-monopoly'),
+  stones: require('./play-stones'), maze: require('./play-maze')};
+const NAMES = {word: '词语默契', digits: '对战猜数字', car: '合作小车', treasure: '骰子抢宝箱', monopoly: '大富翁', stones: '棋类对弈', maze: '双人迷宫'};
 const seatCount = (game, config) => game.seatCount ? game.seatCount(config) : game.seats;
 const ORIGIN = 'https://games.garyhub.uk', SITE = ORIGIN + '/play/', SOCKET_PATH = '/api/hub/play/socket';
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -211,8 +214,12 @@ function loop(room) {
     if (finished) { finishRoom(room, finished); changed(room); return; }
     if (save) changed(room);
     if (++n % every === 0 || save) {
-      const text = JSON.stringify({t: 'f', s: now, d: game.frame(room.state)});
-      for (const conn of room.conns.values()) { try { conn.send(text); } catch {} }
+      if (game.realtime.perSeat) {
+        for (const [userId, conn] of room.conns) { try { conn.send(JSON.stringify({t: 'f', s: now, d: game.frame(room.state, seatOf(room, userId))})); } catch {} }
+      } else {
+        const text = JSON.stringify({t: 'f', s: now, d: game.frame(room.state)});
+        for (const conn of room.conns.values()) { try { conn.send(text); } catch {} }
+      }
     }
   }, 1000 / game.realtime.hz);
   room.loop.unref?.();

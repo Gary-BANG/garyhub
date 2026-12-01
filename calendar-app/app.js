@@ -162,7 +162,7 @@ async function resolveTargetUserId(req) {
 }
 
 app.get("/health", (req, res) => {
-  res.json({ ok: true, hubVersion: "2.4.4.4" });
+  res.json({ ok: true, hubVersion: "2.4.5.0" });
 });
 
 // 登录
