@@ -9,10 +9,11 @@
 // v2.4.3.1 adds the co-op car: car.js and car-sim.js (a byte-identical copy of Calendar's play-car-sim.js).
 // v2.4.3.2 adds the board games: board.js (shared board, tokens and dice), treasure.js and monopoly.js.
 // v2.4.4.3 adds treasure-maps.js, the Treasure Dash maps and items (a byte-identical copy of Calendar's play-treasure-maps.js).
+// v2.4.5.0 adds stones.js (棋类对弈: gomoku, go, reversi) and maze.js (双人迷宫), appended at the end of the list.
 const http = require('node:http');
 const PAGES = new Map([['/', '/index.html'], ['/index.html', '/index.html'], ['/dream/', '/dream/index.html'], ['/dream/index.html', '/dream/index.html'],
   ['/play/', '/play/index.html'], ['/play/index.html', '/play/index.html']]);
-const ASSETS = /^\/(?:games\.(?:css|js)|dream\/dream\.(?:css|js)|play\/(?:play\.(?:css|js)|word\.js|digits\.js|car\.js|car-sim\.js|board\.js|treasure\.js|monopoly\.js|treasure-maps\.js))$/;
+const ASSETS = /^\/(?:games\.(?:css|js)|dream\/dream\.(?:css|js)|play\/(?:play\.(?:css|js)|word\.js|digits\.js|car\.js|car-sim\.js|board\.js|treasure\.js|monopoly\.js|treasure-maps\.js|stones\.js|maze\.js))$/;
 const SHARED = new Set(['/hub-prefs.js', '/favicon.svg', '/icons/icon-192.png', '/icons/apple-touch-icon.png']);
 const API = /^\/api\/(?:csrf|me|hub\/me|hub\/preferences|hub\/play|hub\/games(?:\/[1-9]\d{0,8}(?:\/(?:decline|cancel|choose|open|offer|answer|reveal|honor))?)?)$/;
 const SOCKET = '/api/hub/play/socket';

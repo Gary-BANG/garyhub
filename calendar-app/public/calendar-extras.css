@@ -4,3 +4,5 @@
 .extra-block .btn-row{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
 .feed-url{display:flex;gap:8px;align-items:center;margin:4px 0 8px}
 .feed-url input{flex:1;min-width:0;font:12px ui-monospace,SFMono-Regular,Menlo,monospace}
+/* v2.4.5.0: the link to course deadlines next to "new task". */
+.hero-actions .deadline-link{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;white-space:nowrap}

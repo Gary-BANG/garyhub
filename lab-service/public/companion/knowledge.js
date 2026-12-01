@@ -69,7 +69,11 @@
     pdf:{url:'https://tools.garyhub.uk/useful/pdf-gray/', category:'documents', access:'login',
       zh:['pdf','打印','太黑','太深','省墨','浅一点','淡一点','变淡','灰度','墨水','碳粉'],
       en:['pdf','print','printing','too dark','save ink','lighter','grayscale','greyscale','toner'],
-      howto:{zh:'选择 PDF，拖动滑块调整深浅和清晰度，预览满意后导出新文件。文件只在你的浏览器里处理。',en:'Choose a PDF, adjust brightness and resolution with the sliders, then export a new file. Processing stays in your browser.'}}
+      howto:{zh:'选择 PDF，拖动滑块调整深浅和清晰度，预览满意后导出新文件。文件只在你的浏览器里处理。',en:'Choose a PDF, adjust brightness and resolution with the sliders, then export a new file. Processing stays in your browser.'}},
+    focus:{url:'https://tools.garyhub.uk/focus/', category:'study', access:'public',
+      zh:['番茄钟','专注','计时','白噪声','雨声','学习时长','学了多久','静心'],
+      en:['pomodoro','focus','timer','white noise','rain sounds','study time','concentrate'],
+      howto:{zh:'选好课程或事项，点开始；可以配雨声、海浪等背景声。登录后每段专注会记下时长，学习中心和今日面板显示本周学了多久。',en:'Pick a course or task and press start, with rain, waves or other calm sounds if you like. Signed in, each focus period is recorded and Study Hub and Today show this week\'s time.'}}
   };
   // Sections of Calendar that people usually ask for by name.
   const pages = [

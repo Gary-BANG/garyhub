@@ -3,7 +3,8 @@
 // plus what only the Study Hub knows — the lecture being read and lecture titles. Read-only.
 const fs = require('node:fs'), path = require('node:path');
 const STUDY = 'https://tools.garyhub.uk/study/';
-const ROUTES = new Set(['/api/hub/today', '/api/hub/search']);
+// v2.4.5.0: /api/hub/focus is the focus timer's summary (Calendar) plus the account's Study Hub courses to focus on.
+const ROUTES = new Set(['/api/hub/today', '/api/hub/search', '/api/hub/focus']);
 
 function createExtras({DATA, identity, calendar, json}) {
   function courses(uid) {
@@ -32,7 +33,10 @@ function createExtras({DATA, identity, calendar, json}) {
       if (!upstream.ok) { json(res, upstream.status, {message: data.message || '请求失败'}); return true; }
       if (data.accountId !== user.id) { json(res, 409, {message: '登录账号已变化，请刷新页面'}); return true; }
       if (url.pathname === '/api/hub/today') data.study = reading(user.id);
-      else {
+      else if (url.pathname === '/api/hub/focus') {
+        data.courses = courses(user.id).filter(course => course && course.id != null && typeof course.name === 'string' && course.name.trim())
+          .slice(0, 40).map(course => ({id: String(course.id).slice(0, 80), name: course.name.trim().slice(0, 80)}));
+      } else {
         const needle = String(data.q || '').toLocaleLowerCase();
         const items = lectures(user.id).filter(x => x.lecture.title.toLocaleLowerCase().includes(needle)).slice(0, 6)
           .map(x => ({title: x.lecture.title, detail: String(x.course.name || ''), snippet: '', done: x.lecture.status === 'done', url: STUDY}));
