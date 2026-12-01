@@ -67,7 +67,7 @@ async function settle(c,test,ms=20000){
   ok(r.text.includes(marker),'released code '+route);
  }
  for(const path of ['/play/stones.js','/play/maze.js'])eq((await raw('/games'+path,{host:'tools.garyhub.uk'})).status,404,'not on other hosts '+path);
- const alice=await login('alice','192.0.2.247'),bob=await login('bob','192.0.2.248');
+ const alice=await login('alice','192.0.2.250'),bob=await login('bob','192.0.2.201');
  const page=await raw('/play/',{cookie:alice.cookie});eq(page.status,200);ok(page.text.includes('/play/stones.js?v='+VERSION)&&page.text.includes('/play/maze.js?v='+VERSION),'the page loads this release');
  await alice.tidy();await bob.tidy();
  eq((await alice.post('/api/hub/play',{game:'stones',settings:{variant:'chess'}})).status,400,'unknown board game');

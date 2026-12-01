@@ -135,7 +135,7 @@ class ReleaseTests(unittest.TestCase):
   for path in list(CONFIG['test_inputs'].values())+list(CONFIG['support_files'].values()):self.assertTrue((ROOT/path).is_file(),path)
   self.assertEqual(CONFIG['support_files'],{**previous['support_files'],'prior_0444.py':'scripts/releases/v2.4.4.4/deploy.py'})
   # Each new suite signs in from its own documentation addresses, so the shared login limit is untouched.
-  for suite,ips in [('focus-deadlines-http.cjs',["'192.0.2.245'","'192.0.2.246'"]),('stones-maze-http.cjs',["'192.0.2.247'","'192.0.2.248'"])]:
+  for suite,ips in [('focus-deadlines-http.cjs',["'192.0.2.245'","'192.0.2.249'"]),('stones-maze-http.cjs',["'192.0.2.250'","'192.0.2.201'"])]:
    body=text(HERE/'tests'/suite)
    for ip in ips:
     self.assertIn(ip,body)

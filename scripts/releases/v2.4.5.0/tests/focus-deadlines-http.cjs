@@ -47,7 +47,7 @@ async function login(name,ip){
  // A guest has no page token, so the CSRF gate answers first.
  eq((await raw(LAB,'/api/hub/focus/sessions',{host:'tools.garyhub.uk',method:'POST',headers:{origin:'https://tools.garyhub.uk'},body:'{}'})).status,403,'guest save');
  for(const path of ['/api/hub/focus','/api/course-feeds'])eq((await raw(CAL,path)).status,401,'guest '+path);
- const alice=await login('alice','192.0.2.245'),bob=await login('bob','192.0.2.246');
+ const alice=await login('alice','192.0.2.245'),bob=await login('bob','192.0.2.249');
  // The summary through the proxy, with Study Hub courses and the choices beside it.
  let s=(await alice.tools('/api/hub/focus')).json();
  eq(s.accountId,alice.me.id);ok(Array.isArray(s.courses)&&Array.isArray(s.choices.tasks)&&Array.isArray(s.choices.todos),'courses and choices');
