@@ -6,7 +6,7 @@
     'https://tools.garyhub.uk':['/','/grades/','/study/','/personalize/','/academic/index.html','/access/','/admin/','/server-monitor/','/ai-logs/','/totp/','/lab/','/useful/image-eraser/','/useful/markdown-viewer/','/useful/pdf-gray/','/useful/site-navigator/','/focus/'],
     'https://lab.garyhub.uk':['/','/lab/','/grades/','/study/','/access/','/totp/','/admin/','/useful/image-eraser/','/useful/markdown-viewer/','/useful/pdf-gray/'],
     'https://garyhub.uk':['/','/index.html'],
-    'https://games.garyhub.uk':['/','/dream/','/play/'],
+    'https://games.garyhub.uk':['/','/dream/','/play/','/ferry/'],
     'https://files.garyhub.uk':['/'],
     'https://kuma.garyhub.uk':['/'],
     'https://rss.garyhub.uk':['/']

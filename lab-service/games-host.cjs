@@ -12,10 +12,10 @@
 // v2.4.5.0 adds stones.js (棋类对弈: gomoku, go, reversi) and maze.js (双人迷宫), appended at the end of the list.
 const http = require('node:http');
 const PAGES = new Map([['/', '/index.html'], ['/index.html', '/index.html'], ['/dream/', '/dream/index.html'], ['/dream/index.html', '/dream/index.html'],
-  ['/play/', '/play/index.html'], ['/play/index.html', '/play/index.html']]);
+  ['/play/', '/play/index.html'], ['/play/index.html', '/play/index.html'], ['/ferry/', '/ferry/index.html'], ['/ferry/index.html', '/ferry/index.html']]);
 const ASSETS = /^\/(?:games\.(?:css|js)|dream\/dream\.(?:css|js)|play\/(?:play\.(?:css|js)|word\.js|digits\.js|car\.js|car-sim\.js|board\.js|treasure\.js|monopoly\.js|treasure-maps\.js|stones\.js|maze\.js))$/;
 const SHARED = new Set(['/hub-prefs.js', '/favicon.svg', '/icons/icon-192.png', '/icons/apple-touch-icon.png']);
-const API = /^\/api\/(?:csrf|me|hub\/me|hub\/preferences|hub\/play|hub\/games(?:\/[1-9]\d{0,8}(?:\/(?:decline|cancel|choose|open|offer|answer|reveal|honor))?)?)$/;
+const API = /^\/api\/(?:csrf|me|hub\/me|hub\/preferences|hub\/ferry|hub\/play|hub\/games(?:\/[1-9]\d{0,8}(?:\/(?:decline|cancel|choose|open|offer|answer|reveal|honor))?)?)$/;
 const SOCKET = '/api/hub/play/socket';
 const CSP = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' wss://games.garyhub.uk; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
 const HOST = 'games.garyhub.uk', ORIGIN = 'https://' + HOST;
@@ -32,7 +32,7 @@ function createGamesHost({identity, json, auth, calendarUrl = 'http://calendar-a
       return false;
     }
     if (!['GET', 'HEAD'].includes(req.method)) { json(res, 405, {message: 'Method not allowed'}); return true; }
-    if (url.pathname === '/dream' || url.pathname === '/play') { res.writeHead(302, {Location: url.pathname + '/' + url.search, 'Cache-Control': 'no-store'}); res.end(); return true; }
+    if (url.pathname === '/ferry' || url.pathname === '/dream' || url.pathname === '/play') { res.writeHead(302, {Location: url.pathname + '/' + url.search, 'Cache-Control': 'no-store'}); res.end(); return true; }
     if (SHARED.has(url.pathname)) return false;
     res.setHeader('Content-Security-Policy', CSP);
     const page = PAGES.get(url.pathname);
@@ -45,7 +45,7 @@ function createGamesHost({identity, json, auth, calendarUrl = 'http://calendar-a
       url.pathname = '/games' + page;
       return false;
     }
-    if (ASSETS.test(url.pathname)) { url.pathname = '/games' + url.pathname; return false; }
+    if (ASSETS.test(url.pathname) || /^\/ferry\/(?:game\.js|style\.css)$/.test(url.pathname)) { url.pathname = '/games' + url.pathname; return false; }
     json(res, 404, {message: 'Not found'});
     return true;
   }

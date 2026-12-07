@@ -1,0 +1,1 @@
+{"name":"garyhub-ferry","private":true,"scripts":{"build":"node build.cjs"},"devDependencies":{"esbuild":"0.25.12"}}

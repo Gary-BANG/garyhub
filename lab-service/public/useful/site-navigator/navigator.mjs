@@ -1,4 +1,4 @@
-import { fromFile, fromFolderInput, fromHandle, titleOf, packageFiles } from './sources.mjs?v=2.4.5.1';
+import { fromFile, fromFolderInput, fromHandle, titleOf, packageFiles } from './sources.mjs?v=2.4.6.0';
 import {
   json,
   mutate,
@@ -9,7 +9,7 @@ import {
   forget,
   report,
   audit
-} from './permissions.mjs?v=2.4.5.1';
+} from './permissions.mjs?v=2.4.6.0';
 import { renderSite } from './viewer.mjs';
 
 const $ = (id) => document.getElementById(id);
