@@ -10,6 +10,7 @@ const alerts = require('./stock-alerts');
 const preferences = require('./preferences-api');
 const notify = require('./notify-api');
 const games = require('./games-api');
+const ferry = require('./ferry-api');
 const play = require('./play-rooms');
 const courseFeeds = require('./course-feeds');
 const focus = require('./focus-api');
@@ -22,6 +23,7 @@ function registerExtras(app, {db, requireLogin}) {
   alerts.register(app, {db});
   preferences.register(app, {db, requireLogin});
   notify.register(app, {db, requireLogin});
+  ferry.register(app, {db, requireLogin});
   games.register(app, {db, requireLogin, pusher});
   play.register(app, {db, requireLogin, pusher});
   courseFeeds.register(app, {db, requireLogin});
@@ -35,6 +37,7 @@ async function migrateExtras(db) {
   await preferences.migrate(db);
   await notify.migrate(db);
   await games.migrate(db);
+  await ferry.migrate(db);
   await play.migrate(db);
   await courseFeeds.migrate(db);
   await focus.migrate(db);

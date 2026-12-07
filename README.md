@@ -2,11 +2,11 @@
 
 GaryHub 是使用统一账号的个人工作空间，包含日历与私人记录、账本、待办、学习工具和服务器工具。仓库保存应用源码、脱敏文档与可复现更新器；正式服务通过经过验证的升级包部署，GitHub 合并不会自动更新服务器。
 
-**当前源码版本 v2.4.5.1。** 游戏厅“棋类对弈”的围棋电脑（普通、精明）改由开源围棋程序 KataGo 的神经网络下棋，精明档加树搜索，9/13/19 路通用，数子时按网络判断标死子；Tools 的“专注计时”在表盘下直接调专注和休息时长，白噪声和背景声放到按钮旁、点一下就播放。上一版 v2.4.5.0 加入了课程截止日期导入、专注计时、棋类对弈和双人迷宫。
+**当前源码版本 v2.4.6.0。** 游戏厅新增雾灯邮路，支持单人和双账号实时组队、职业独立存档、装备交易所和全屏。入口为 `https://games.garyhub.uk/ferry/`。见[版本说明](docs/GARYHUB_V2_4_6_0.md)和[验证记录](docs/GARYHUB_V2_4_6_0_TESTS.md)。
 
-安装器 v2.4.5.1-r1 要求 Calendar 和 Tools/Lab 实际运行 v2.4.5.0。审阅基线是 PR #60 合并后的 main 提交 `209636b`。本版本已在本地验证，GitHub 合并与生产安装待记录。v2.4.5.0 已合并到 main；2026-12-01 两个服务的公开 `/health` 都显示 2.4.5.0，安装输出与通知人数未收录。完整解压后双击 `RUN-UPDATE.cmd` 安装，`ROLLBACK.cmd` 回滚，`PUSH-TO-GITHUB.cmd` 同步源码审查分支。构建命令为 `python scripts/updater/manage.py build --release 2.4.5.1 --output <新的ZIP绝对路径>`。参见[版本说明](docs/GARYHUB_V2_4_5_1.md)、[验证记录](docs/GARYHUB_V2_4_5_1_TESTS.md)及[上一版](docs/GARYHUB_V2_4_5_0.md)。
+本包严格要求两服务运行 v2.4.5.1。基线是 PR #61 合并后的 main `1566ef4`，生产版本由安装器现场核对。完整解压后双击 `RUN-UPDATE.cmd`，回滚用 `ROLLBACK.cmd`。源码审查分支可由 `PUSH-TO-GITHUB.cmd` 同步。重新打包使用 `python scripts/updater/manage.py build --release 2.4.6.0 --output <新ZIP绝对路径>`。本次源码已准备，GitHub 合并与生产安装待记录。
 
-维护日期为 2026-12-01（America/Chicago）。
+维护日期为 2026-12-07（America/Chicago）。
 
 ## 应用入口
 
